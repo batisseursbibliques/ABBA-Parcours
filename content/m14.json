@@ -406,9 +406,296 @@
  "exercices": [
   {
    "id": "depart",
-   "titre": "Mon point de départ",
-   "consigne": "Avant d’avancer dans le module, dis où tu en es. Il n’y a pas de bonne ou de mauvaise réponse : on commence là où on est, avec ce qu’on a. Relis l’introduction.",
+   "titre": "Où j'en suis : mon test de création de richesse",
+   "consigne": "Avant d’avancer dans le module, prends conscience de là où tu en es. Il n’y a pas de bonne ou de mauvaise réponse : on commence là où on est, avec ce qu’on a. Réponds selon ta vie réelle, pas selon ce que tu voudrais qu’elle soit.",
+   "intro_html": "<p>Ce test contient <strong>40 affirmations</strong>, présentées dans le désordre. Compte quinze à vingt minutes. Réponds honnêtement : personne ne te jugera, ce n’est pas un concours, c’est un miroir. Tant qu’on ne sait pas où l’on est, on tourne sur place.</p><p>Une fois les 40 réponses données, tu verras ton total par domaine, ton niveau (<strong>Je démarre</strong>, <strong>Je construis</strong> ou <strong>J’avance</strong>), ton <strong>domaine prioritaire</strong> et des <strong>jalons adaptés à ton niveau</strong>. Ce sont des idées et des repères, pas un plan imposé. Tu peux refaire le test plus tard pour mesurer ta progression. Ensuite, quelques lignes pour te situer en mots à toi.</p>",
+   "directIntro": true,
    "champs": [
+    {
+     "id": "test",
+     "type": "scores",
+     "melange": true,
+     "titreCourt": "Test de création de richesse",
+     "items": [
+      "Je fais mon travail ou mes tâches avec soin, même quand personne ne me surveille.",
+      "Je suis ponctuel et on peut compter sur moi.",
+      "Je vois mon travail, quel qu'il soit, comme une porte d'entrée et non comme une punition.",
+      "Je termine ce que je commence.",
+      "Je ne me contente pas de parler de mes projets : je fais des actions concrètes chaque semaine.",
+      "Je crois que je peux commencer à créer de la richesse là où je suis, avec ce que j'ai.",
+      "Je sais nommer ce que j'ai déjà entre les mains : savoir-faire, relations, matériel.",
+      "Je ne rejette pas la faute de ma situation sur les autres, sur l'État ou sur le sort.",
+      "Je sais que la richesse est un fruit et non un but : je cherche d'abord à servir et à vivre avec un sens.",
+      "Je me réjouis de la réussite des autres, sans jalousie.",
+      "J'ai écrit mon rêve, ma vision et ma mission.",
+      "Je peux dire en deux phrases ce que je veux construire dans les cinq prochaines années.",
+      "J'ai des objectifs écrits, rangés dans l'ordre, avec des délais.",
+      "Quand un besoin urgent ou une occasion séduisante arrive, je vérifie si cela sert ma carte avant de m'y engager.",
+      "Je relis et je corrige ma carte régulièrement.",
+      "Je sais précisément ce que je fais bien et ce que les autres apprécient chez moi.",
+      "J'ai une formation ou un apprentissage en cours (cours, livre, apprentissage auprès de quelqu'un).",
+      "Je sais ce qui me manque pour passer au niveau supérieur dans mon travail ou mon activité.",
+      "Je consacre chaque semaine du temps à apprendre quelque chose d'utile.",
+      "Je demande conseil à des personnes qui ont réussi dans ce que je veux faire.",
+      "J'ai une source de revenu régulière (emploi, activité, commerce), ou je cherche de façon active et organisée.",
+      "Mon revenu couvre mes besoins de base du mois : logement, nourriture, transport, santé.",
+      "J'ai au moins un moyen concret d'augmenter mon revenu dans les prochains mois.",
+      "Je sais ce qui fait la valeur de mon travail pour mon employeur ou mes clients, et je cherche à le produire davantage.",
+      "Si mon revenu s'arrêtait demain, j'aurais un plan ou des ressources pour tenir quelques semaines.",
+      "Je sais combien je gagne et combien je dépense chaque mois.",
+      "Je note mes dépenses, d'une façon ou d'une autre.",
+      "Je mets de côté une part de mon revenu, même petite, avant de dépenser.",
+      "Je donne régulièrement (dîme, offrandes, aide aux autres), avec joie et avec ordre.",
+      "Je connais précisément mes dettes (à qui, combien, pour quand) et j'ai un plan pour les rembourser, ou je n'en ai aucune.",
+      "Je me méfie de toute promesse de gains rapides et sans effort.",
+      "Je ne paie jamais pour être recruté ou pour obtenir un emploi.",
+      "Avant de placer de l'argent, je comprends où il va, qui le garde et comment je peux le récupérer.",
+      "Je lis un contrat avant de le signer, et je demande conseil quand je ne comprends pas.",
+      "Je ne mets pas dans une seule affaire plus que ce que je peux me permettre de perdre.",
+      "J'écris mes idées de projet au lieu de les garder dans ma tête.",
+      "J'ai déjà transformé une idée en action concrète (petit projet, petit commerce, démarche).",
+      "Je remarque les occasions autour de moi (besoins non satisfaits, offres, rencontres) et j'en saisis.",
+      "Je teste mes idées en petit avant d'y mettre beaucoup d'argent.",
+      "Je m'entoure de personnes sérieuses (binôme, mentor, collègues) pour avancer dans mes projets."
+     ],
+     "echelle": [
+      1,
+      2,
+      3
+     ],
+     "legende": "1 = pas du tout moi · 2 = un peu moi · 3 = tout à fait moi",
+     "groupes": [
+      {
+       "nom": "1. Travail et fidélité",
+       "items": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ],
+       "action": "Chaque jour de cette semaine, faire une tâche de plus que ce qu'on attend de moi, et la finir. Arriver à l'heure, sans exception.",
+       "ou": "M14.1 · Introduction"
+      },
+      {
+       "nom": "2. État d'esprit",
+       "items": [
+        6,
+        7,
+        8,
+        9,
+        10
+       ],
+       "action": "Écrire sur une page « ce que j'ai » et ne plus dire « je n'ai rien » ni « c'est la faute de… ». Chaque soir, noter une chose reçue.",
+       "ou": "M14.1 · Les 8 clés (1 à 4)"
+      },
+      {
+       "nom": "3. Cap : ma carte",
+       "items": [
+        11,
+        12,
+        13,
+        14,
+        15
+       ],
+       "action": "Écrire ma carte en une page (rêve, vision, mission, plan, valeurs) et l'afficher là où je la vois chaque jour.",
+       "ou": "M14.1 · Clé 4, « Faites-vous une carte »"
+      },
+      {
+       "nom": "4. Compétences",
+       "items": [
+        16,
+        17,
+        18,
+        19,
+        20
+       ],
+       "action": "Choisir une seule compétence à acquérir, trouver une personne ou un cours, et y consacrer trois heures par semaine.",
+       "ou": "M14.1 · Clé 5 · M14.2 · Évoluer dans son emploi"
+      },
+      {
+       "nom": "5. Revenu",
+       "items": [
+        21,
+        22,
+        23,
+        24,
+        25
+       ],
+       "action": "Sans revenu : une démarche par jour. Avec un revenu : proposer une façon concrète d'augmenter ma valeur (nouveau service, nouveau client, nouvelle responsabilité).",
+       "ou": "M14.1 · Sécuriser un emploi · Entrepreneuriat"
+      },
+      {
+       "nom": "6. Gestion de l'argent",
+       "items": [
+        26,
+        27,
+        28,
+        29,
+        30
+       ],
+       "action": "Noter toutes mes dépenses pendant 30 jours, mettre de côté une part fixe dès la prochaine rentrée, et lister mes dettes.",
+       "ou": "M14.2 · Gérer son entreprise · Se reconstruire"
+      },
+      {
+       "nom": "7. Protection",
+       "items": [
+        31,
+        32,
+        33,
+        34,
+        35
+       ],
+       "action": "Pendant 30 jours, ne rien placer ni prêter sans avoir répondu par écrit : qui garde l'argent ? comment je le retire ? qui m'a promis quoi ? En parler à une personne sage.",
+       "ou": "M14.2 · Investir · Arnaques"
+      },
+      {
+       "nom": "8. Projets et opportunités",
+       "items": [
+        36,
+        37,
+        38,
+        39,
+        40
+       ],
+       "action": "Écrire une idée de projet sur une page (problème, résultat attendu, budget estimatif) et la tester en petit pendant 30 jours.",
+       "ou": "M14.1 · Gestion de projet"
+      }
+     ],
+     "resultat": "bilan",
+     "noteSur10": false,
+     "priorite": "basse",
+     "prioriteLabel": "Ton domaine prioritaire (le total le plus bas)",
+     "actionLabel": "Une action possible pour tes 30 prochains jours",
+     "niveauxGroupe": [
+      [
+       5,
+       "🔴 À bâtir (5 à 8)"
+      ],
+      [
+       9,
+       "🟠 En progression (9 à 12)"
+      ],
+      [
+       13,
+       "🟢 Solide (13 à 15)"
+      ]
+     ],
+     "niveauxTotal": [
+      [
+       40,
+       "🔴 Je démarre (40 à 66)"
+      ],
+      [
+       67,
+       "🟠 Je construis (67 à 93)"
+      ],
+      [
+       94,
+       "🟢 J'avance (94 à 120)"
+      ]
+     ],
+     "jalons": [
+      {
+       "min": 40,
+       "titre": "Je démarre : poser les fondations",
+       "message": "Tu n'es pas en retard et tu n'es pas disqualifié. La richesse commence là où tu es, avec ce que tu as. Ton premier objectif n'est pas de devenir riche : c'est de devenir fidèle et stable.",
+       "blocs": [
+        {
+         "t": "Cette semaine",
+         "l": [
+          "Écrire sur une feuille tout ce que j'ai déjà entre les mains : savoir-faire, expérience, matériel, relations, un peu d'argent.",
+          "Choisir une chose que je peux faire avec plus de fidélité dans mon travail ou mes tâches de tous les jours."
+         ]
+        },
+        {
+         "t": "Dans les 30 jours",
+         "l": [
+          "Écrire ma carte : un rêve, une vision, une mission, en une phrase chacun (exercice « Fais-toi une carte »).",
+          "Noter chaque dépense pendant 30 jours, même la plus petite, pour voir où va mon argent.",
+          "Mettre de côté une petite somme dès que je reçois un revenu, avant de dépenser.",
+          "Si je n'ai pas de revenu : décider du premier chemin (emploi, petite activité, apprentissage) et faire une démarche par jour pendant une semaine (exercice « Mon plan pour trouver et sécuriser un emploi »)."
+         ]
+        },
+        {
+         "t": "Dans les 90 jours",
+         "l": [
+          "Choisir un apprentissage utile (formation courte, apprentissage auprès de quelqu'un) et le commencer.",
+          "Trouver une personne plus avancée qui accepte de me conseiller (mentor, correcteur, binôme).",
+          "Réaliser un premier mini-projet de 30 jours (exercice « Mon premier mini-projet de 30 jours »)."
+         ]
+        }
+       ],
+       "eviter": "chercher le gros coup, les gains rapides, les placements dont je ne comprends pas le fonctionnement, et tout paiement pour être recruté."
+      },
+      {
+       "min": 67,
+       "titre": "Je construis : structurer ce que j'ai",
+       "message": "Tu as des bases. Ce qui te manque, c'est de la structure : des chiffres, des dates, des décisions écrites. Ce que tu écris, tu peux le suivre. Ce que tu gardes dans ta tête, tu peux l'oublier.",
+       "blocs": [
+        {
+         "t": "Cette semaine",
+         "l": [
+          "Relire ma carte et vérifier que mes objectifs sont écrits dans l'ordre, avec des délais.",
+          "Faire la liste de mes revenus et de mes dépenses du mois, pour voir mon vrai solde."
+         ]
+        },
+        {
+         "t": "Dans les 30 jours",
+         "l": [
+          "Établir un budget mensuel écrit : revenus, dépenses fixes, épargne, don.",
+          "Lister mes dettes (à qui, combien, pour quand) et fixer un plan de remboursement.",
+          "Dans mon emploi : demander à mon responsable quels résultats comptent vraiment pour lui, et en produire davantage (exercice « Mon plan d’évolution ou de reprise de recherche », M14.2).",
+          "Si j'ai une idée d'activité : la tester auprès de trois clients avant d'investir (exercice « Mon idée, mon diagnostic et le test des trois clients »)."
+         ]
+        },
+        {
+         "t": "Dans les 90 jours",
+         "l": [
+          "Écrire mon dossier de projet : problème, résultat attendu, budget, risques (exercice « Mon dossier de projet »).",
+          "Avancer sur le statut et les formalités si mon activité grandit (exercice « Statut et formalités : que choisir ? »).",
+          "Suivre une formation précise sur la compétence qui me manque.",
+          "Apprendre à reconnaître une arnaque avant de placer le moindre franc (exercice « Arnaque ou placement sérieux ? », M14.2)."
+         ]
+        }
+       ],
+       "eviter": "me disperser dans plusieurs idées à la fois, et placer de l'argent dans une affaire que je ne sais pas expliquer en deux phrases."
+      },
+      {
+       "min": 94,
+       "titre": "J'avance : faire grandir et protéger",
+       "message": "Tu as de bonnes bases. Le risque, maintenant, c'est de te croire arrivé, de te disperser, ou de perdre par imprudence ce que tu as bâti. Ta richesse devient un outil pour servir.",
+       "blocs": [
+        {
+         "t": "Cette semaine",
+         "l": [
+          "Revoir ma carte et la mettre à jour pour les trois prochaines années.",
+          "Vérifier que j'ai une réserve pour tenir quelques mois si mon revenu s'arrête."
+         ]
+        },
+        {
+         "t": "Dans les 30 jours",
+         "l": [
+          "Calculer mon prix de revient, ma marge et mon seuil de rentabilité (exercice « Le prix et le seuil de rentabilité », M14.2).",
+          "Mettre de l'ordre dans ma trésorerie, mes devis, mes factures et mes relances (exercice « Trésorerie, facture et relance », M14.2).",
+          "Écrire mes lignes rouges : ce que je ne ferai jamais, même pour un gros gain."
+         ]
+        },
+        {
+         "t": "Dans les 90 jours",
+         "l": [
+          "Écrire mon plan d'investissement : où va l'argent, qui le garde, comment je le récupère (exercice « Mon plan d’investissement », M14.2).",
+          "Ne pas mettre toutes mes ressources dans une seule affaire.",
+          "Former ou accompagner quelqu'un : c'est ainsi qu'un leader grandit.",
+          "Décider comment ma richesse servira les autres : famille, Église, communauté."
+         ]
+        }
+       ],
+       "eviter": "croire que tu n'as plus rien à apprendre, et suivre une promesse de gains qui flatte ton orgueil plus qu'elle ne respecte ta prudence."
+      }
+     ],
+     "note": "Ce test montre où tu en es aujourd'hui, pas qui tu seras demain. Un niveau bas n'est pas une honte : c'est un point de départ. Choisis un premier jalon et parles-en avec ton correcteur ou ton binôme."
+    },
     {
      "id": "sit",
      "type": "select",
@@ -750,9 +1037,8 @@
   {
    "id": "test_leadership",
    "titre": "Mon test de leadership (60 affirmations)",
-   "facultatif": true,
    "consigne": "Pour chaque affirmation, choisis le chiffre qui correspond à ta vie réelle, pas à ce que tu voudrais qu'elle soit.",
-   "intro_html": "<p>Ce test contient <strong>60 affirmations</strong>, présentées dans le désordre. Compte une quinzaine de minutes. Réponds honnêtement : personne ne te jugera, c'est ici que le travail commence. Une fois les 60 réponses données, tu verras ta note sur 10 pour chaque compétence du leader, ton niveau et ton <strong>chantier prioritaire</strong>.</p><p>Ce test est facultatif pour valider le module, mais il compte pour la suite : ta note par compétence sera reprise à l'étape S8 de ton PDP dans la Mise en Action. Tu peux le refaire plus tard pour mesurer ta progression.</p>",
+   "intro_html": "<p>Ce test contient <strong>60 affirmations</strong>, présentées dans le désordre. Compte une quinzaine de minutes. Réponds honnêtement : personne ne te jugera, c'est ici que le travail commence. Une fois les 60 réponses données, tu verras ta note sur 10 pour chaque compétence du leader, ton niveau et ton <strong>chantier prioritaire</strong>.</p><p>Ce test est <strong>obligatoire</strong> pour valider le module, et il compte pour la suite : ta note par compétence sera reprise à l'étape S8 de ton PDP dans la Mise en Action. Tu peux le refaire plus tard pour mesurer ta progression. Après le test, prends ta décision de leadership dans l’exercice suivant.</p>",
    "directIntro": true,
    "champs": [
     {
@@ -880,7 +1166,8 @@
         4,
         5,
         6
-       ]
+       ],
+       "action": "Écrire ma vision en deux phrases et la partager avec trois personnes avec qui je travaille."
       },
       {
        "nom": "2. Communication efficace",
@@ -891,7 +1178,8 @@
         10,
         11,
         12
-       ]
+       ],
+       "action": "Dans chaque conversation importante cette semaine, reformuler ce que l'autre dit avant de répondre."
       },
       {
        "nom": "3. Prise de décision",
@@ -902,7 +1190,8 @@
         16,
         17,
         18
-       ]
+       ],
+       "action": "Pour une décision que je repousse : fixer une date limite, demander conseil à deux personnes sages, puis décider."
       },
       {
        "nom": "4. Gestion d'équipe",
@@ -913,7 +1202,8 @@
         22,
         23,
         24
-       ]
+       ],
+       "action": "Confier une vraie responsabilité à quelqu'un et la suivre chaque semaine ; encourager publiquement une personne."
       },
       {
        "nom": "5. Résolution de conflits",
@@ -924,7 +1214,8 @@
         28,
         29,
         30
-       ]
+       ],
+       "action": "Aller vers une personne avec qui j'ai une tension, l'écouter d'abord ; demander pardon si j'ai tort."
       },
       {
        "nom": "6. Intelligence émotionnelle",
@@ -935,7 +1226,8 @@
         34,
         35,
         36
-       ]
+       ],
+       "action": "Chaque soir, noter ce que j'ai ressenti de plus fort et comment j'ai réagi ; ne rien décider sous la colère."
       },
       {
        "nom": "7. Intégrité et éthique",
@@ -946,7 +1238,8 @@
         40,
         41,
         42
-       ]
+       ],
+       "action": "Repérer une chose où je ne suis pas le même en public et en privé et la corriger ; tenir une promesse restée en suspens."
       },
       {
        "nom": "8. Innovation et créativité",
@@ -957,7 +1250,8 @@
         46,
         47,
         48
-       ]
+       ],
+       "action": "Noter trois problèmes autour de moi et imaginer pour chacun une petite solution à tester en petit."
       },
       {
        "nom": "9. Résilience",
@@ -968,7 +1262,8 @@
         52,
         53,
         54
-       ]
+       ],
+       "action": "Écrire ce que j'ai appris de ma dernière épreuve et le partager à quelqu'un qui en traverse une ; protéger mon repos."
       },
       {
        "nom": "10. Mentorat et formation",
@@ -979,7 +1274,8 @@
         58,
         59,
         60
-       ]
+       ],
+       "action": "Demander à une personne plus expérimentée de m'accompagner, et choisir quelqu'un que j'aide à grandir."
       }
      ],
      "resultat": "bilan",
@@ -1014,7 +1310,44 @@
        "🟢 Leader affermi (141 à 180)"
       ]
      ],
-     "note": "Ce test montre où tu en es aujourd'hui, pas qui tu seras demain. Choisis ta compétence la plus basse comme premier chantier, et parles-en avec ton correcteur ou ton mentor."
+     "note": "Ce test montre où tu en es aujourd'hui, pas qui tu seras demain. Choisis ta compétence la plus basse comme premier chantier, et parles-en avec ton correcteur ou ton mentor.",
+     "actionLabel": "Une action possible pour tes 30 prochains jours"
+    }
+   ]
+  },
+  {
+   "id": "decision_leadership",
+   "titre": "Ma décision de leadership",
+   "consigne": "Un test ne change rien tant qu’il n’est pas suivi d’une décision. Fais d’abord le test de leadership ci-dessus, choisis ta compétence la plus basse comme premier chantier (en cas d’égalité, celle qui te coûte le plus aujourd’hui), puis écris ton engagement.",
+   "champs": [
+    {
+     "id": "forts",
+     "type": "textarea",
+     "label": "Mes deux compétences les plus fortes",
+     "required": true
+    },
+    {
+     "id": "prio",
+     "type": "textarea",
+     "label": "Ma compétence prioritaire (la note la plus basse)",
+     "required": true
+    },
+    {
+     "id": "action",
+     "type": "textarea",
+     "label": "Pourquoi c’est important pour moi, et mon action concrète pour les 30 prochains jours : quoi, quand, comment je saurai que c’est fait",
+     "required": true
+    },
+    {
+     "id": "temoin",
+     "type": "textarea",
+     "label": "La personne à qui j’en parle (correcteur, mentor ou binôme) et la date",
+     "required": true
+    },
+    {
+     "id": "engage",
+     "type": "check",
+     "label": "Avec l’aide de Dieu, je m’engage à mener cette action jusqu’au bout et à refaire le test de leadership pour mesurer ma progression."
     }
    ]
   },
@@ -1484,7 +1817,7 @@
    {
     "id": "depart",
     "type": "textarea",
-    "label": "Mon point de départ : ma situation, ce que j’ai déjà entre les mains, et ce que la liberté financière veut dire pour moi",
+    "label": "Mon point de départ : mon niveau et mon domaine prioritaire au test « Où j’en suis », ma situation, ce que j’ai déjà entre les mains, et ce que la liberté financière veut dire pour moi",
     "required": true
    },
    {

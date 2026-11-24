@@ -366,6 +366,18 @@ function renderBilanResult(f, ans) {
   }
   const pick = rows.reduce((b, r) => ((f.priorite === "haute" ? r.total > b.total : r.total < b.total) ? r : b), rows[0]);
   if (pick && f.prioriteLabel) h += `<p>${esc(f.prioriteLabel)} : <strong>${esc(pick.g.nom)}</strong> (${pick.total}/${pick.max})</p>`;
+  // Jalons adaptés au niveau (f.jalons : [{min, titre, message, blocs:[{t, l:[…]}], eviter}]) et action possible pour le domaine prioritaire (g.action)
+  if (f.jalons && f.jalons.length) {
+    const tot = rows.reduce((a, r) => a + r.total, 0);
+    const jl = f.jalons.reduce((b, j) => (tot >= j.min ? j : b), f.jalons[0]);
+    h += `<div class="fm-advice"><p class="eyebrow">${esc(jl.titre)}</p>${jl.message ? `<p><em>${esc(jl.message)}</em></p>` : ""}` +
+      (jl.blocs || []).map((bl) => `<p><strong>${esc(bl.t)}</strong></p><ul>${(bl.l || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`).join("") +
+      (jl.eviter ? `<p class="small"><strong>À éviter à ce niveau :</strong> ${esc(jl.eviter)}</p>` : "") + `</div>`;
+  }
+  if (pick && pick.g.action) {
+    h += `<div class="fm-advice"><p class="eyebrow">${esc(f.actionLabel || "Une action possible")} — ${esc(pick.g.nom)}</p><p>${esc(pick.g.action)}</p>` +
+      (pick.g.ou ? `<p class="small"><strong>Où approfondir :</strong> ${esc(pick.g.ou)}</p>` : "") + `</div>`;
+  }
   if (f.note) h += `<p class="small"><em>${esc(f.note)}</em></p>`;
   return h + "</div>";
 }
