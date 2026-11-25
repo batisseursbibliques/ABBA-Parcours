@@ -406,38 +406,295 @@
  "exercices": [
   {
    "id": "depart",
-   "titre": "My starting point",
-   "consigne": "Before moving forward in the module, say where you are. There is no right or wrong answer: we start where we are, with what we have. Reread the introduction.",
+   "titre": "Where I stand: my wealth creation test",
+   "consigne": "Before moving forward in the module, become aware of where you are. There is no right or wrong answer: we start where we are, with what we have. Answer according to your real life, not the life you would like to have.",
+   "intro_html": "<p>This test contains <strong>40 statements</strong>, shown in mixed order. Allow fifteen to twenty minutes. Answer honestly: no one will judge you, this is not a contest, it is a mirror. As long as we do not know where we are, we go in circles.</p><p>Once you have given all 40 answers, you will see your total for each area, your level (<strong>I'm starting out</strong>, <strong>I'm building</strong> or <strong>I'm moving forward</strong>), your <strong>priority area</strong> and <strong>milestones suited to your level</strong>. These are ideas and landmarks, not an imposed plan. You can take the test again later to measure your progress.</p>",
+   "directIntro": true,
    "champs": [
     {
-     "id": "sit",
-     "type": "select",
-     "label": "Where I am today",
-     "required": true,
-     "options": [
-      "I am looking for a job or a first activity",
-      "I have a job",
-      "I work for myself or I have a business",
-      "I have fallen from a height and I must get back up"
-     ]
-    },
-    {
-     "id": "maison",
-     "type": "textarea",
-     "label": "What I already have in hand (a skill, experience, equipment, connections, a little money)",
-     "required": true
-    },
-    {
-     "id": "fidele",
-     "type": "textarea",
-     "label": "Where I am, one thing I can do with more faithfulness starting this week",
-     "required": true
-    },
-    {
-     "id": "liberte",
-     "type": "textarea",
-     "label": "For me, financial freedom means (in my own words: what I want to have covered, and to serve whom)",
-     "required": true
+     "id": "test",
+     "type": "scores",
+     "melange": true,
+     "titreCourt": "Wealth creation test",
+     "items": [
+      "I do my work or tasks with care, even when no one is watching.",
+      "I am punctual and people can count on me.",
+      "I see my work, whatever it is, as a door to open and not as a punishment.",
+      "I finish what I start.",
+      "I do not just talk about my projects: I take concrete action every week.",
+      "I believe I can start creating wealth where I am, with what I have.",
+      "I can name what I already have in hand: skills, connections, equipment.",
+      "I do not blame others, the government or fate for my situation.",
+      "I know wealth is a fruit and not a goal: I seek first to serve and to live with purpose.",
+      "I rejoice in other people's success, without jealousy.",
+      "I have written down my dream, my vision and my mission.",
+      "I can say in two sentences what I want to build over the next five years.",
+      "I have written goals, put in order, with deadlines.",
+      "When an urgent need or a tempting opportunity comes up, I check whether it serves my map before committing to it.",
+      "I reread and correct my map regularly.",
+      "I know precisely what I do well and what others appreciate about me.",
+      "I have training or learning under way (a course, a book, learning from someone).",
+      "I know what I am missing to move up to the next level in my work or activity.",
+      "I set aside time every week to learn something useful.",
+      "I ask for advice from people who have succeeded in what I want to do.",
+      "I have a regular source of income (job, activity, business), or I am searching actively and in an organized way.",
+      "My income covers my basic needs for the month: housing, food, transport, health.",
+      "I have at least one concrete way to increase my income in the coming months.",
+      "I know what makes my work valuable to my employer or my customers, and I seek to produce more of it.",
+      "If my income stopped tomorrow, I would have a plan or resources to last a few weeks.",
+      "I know how much I earn and how much I spend each month.",
+      "I keep track of my spending, one way or another.",
+      "I set aside part of my income, even a small part, before spending.",
+      "I give regularly (tithe, offerings, helping others), with joy and in an orderly way.",
+      "I know my debts precisely (to whom, how much, due when) and I have a plan to repay them, or I have none.",
+      "I am wary of any promise of quick gains with no effort.",
+      "I never pay to be hired or to get a job.",
+      "Before placing money, I understand where it goes, who holds it and how I can get it back.",
+      "I read a contract before signing it, and I ask for advice when I do not understand.",
+      "I do not put more into a single venture than I can afford to lose.",
+      "I write down my project ideas instead of keeping them in my head.",
+      "I have already turned an idea into concrete action (a small project, a small business, a step taken).",
+      "I notice opportunities around me (unmet needs, offers, encounters) and I seize them.",
+      "I test my ideas on a small scale before putting a lot of money into them.",
+      "I surround myself with serious people (partner, mentor, colleagues) to move forward on my projects."
+     ],
+     "echelle": [
+      1,
+      2,
+      3
+     ],
+     "legende": "1 = not me at all · 2 = a little me · 3 = very much me",
+     "groupes": [
+      {
+       "nom": "1. Work and faithfulness",
+       "items": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ],
+       "action": "Every day this week, do one more task than what is expected of me, and finish it. Arrive on time, without exception.",
+       "ou": "M14.1 · Introduction"
+      },
+      {
+       "nom": "2. Mindset",
+       "items": [
+        6,
+        7,
+        8,
+        9,
+        10
+       ],
+       "action": "Write down “what I have” on one page and stop saying “I have nothing” or “it is the fault of…”. Each evening, note one thing I received.",
+       "ou": "M14.1 · The 8 keys (1 to 4)"
+      },
+      {
+       "nom": "3. Direction: my map",
+       "items": [
+        11,
+        12,
+        13,
+        14,
+        15
+       ],
+       "action": "Write my map on one page (dream, vision, mission, plan, values) and display it where I see it every day.",
+       "ou": "M14.1 · Key 4, “Draw yourself a map”"
+      },
+      {
+       "nom": "4. Skills",
+       "items": [
+        16,
+        17,
+        18,
+        19,
+        20
+       ],
+       "action": "Choose a single skill to acquire, find a person or a course, and give it three hours a week.",
+       "ou": "M14.1 · Key 5 · M14.2 · Moving up in your job"
+      },
+      {
+       "nom": "5. Income",
+       "items": [
+        21,
+        22,
+        23,
+        24,
+        25
+       ],
+       "action": "With no income: one step a day. With an income: propose a concrete way to increase my value (new service, new customer, new responsibility).",
+       "ou": "M14.1 · Securing a job · Entrepreneurship"
+      },
+      {
+       "nom": "6. Money management",
+       "items": [
+        26,
+        27,
+        28,
+        29,
+        30
+       ],
+       "action": "Write down all my spending for 30 days, set aside a fixed share from my next income, and list my debts.",
+       "ou": "M14.2 · Running a business · Getting back up"
+      },
+      {
+       "nom": "7. Protection",
+       "items": [
+        31,
+        32,
+        33,
+        34,
+        35
+       ],
+       "action": "For 30 days, place or lend nothing without answering in writing: who holds the money? how do I withdraw it? who promised me what? Talk it over with a wise person.",
+       "ou": "M14.2 · Investing · Scams"
+      },
+      {
+       "nom": "8. Projects and opportunities",
+       "items": [
+        36,
+        37,
+        38,
+        39,
+        40
+       ],
+       "action": "Write one project idea on a page (problem, expected result, estimated budget) and test it on a small scale for 30 days.",
+       "ou": "M14.1 · Project management"
+      }
+     ],
+     "resultat": "bilan",
+     "noteSur10": false,
+     "priorite": "basse",
+     "prioriteLabel": "Your priority area (the lowest total)",
+     "actionLabel": "A possible action for your next 30 days",
+     "niveauxGroupe": [
+      [
+       5,
+       "🔴 To build (5 to 8)"
+      ],
+      [
+       9,
+       "🟠 Growing (9 to 12)"
+      ],
+      [
+       13,
+       "🟢 Solid (13 to 15)"
+      ]
+     ],
+     "niveauxTotal": [
+      [
+       40,
+       "🔴 I'm starting out (40 to 66)"
+      ],
+      [
+       67,
+       "🟠 I'm building (67 to 93)"
+      ],
+      [
+       94,
+       "🟢 I'm moving forward (94 to 120)"
+      ]
+     ],
+     "jalons": [
+      {
+       "min": 40,
+       "titre": "I'm starting out: laying the foundations",
+       "message": "You are not late and you are not disqualified. Wealth starts where you are, with what you have. Your first goal is not to become rich: it is to become faithful and stable.",
+       "blocs": [
+        {
+         "t": "This week",
+         "l": [
+          "Write on a sheet everything I already have in hand: skills, experience, equipment, connections, a little money.",
+          "Choose one thing I can do with more faithfulness in my work or my daily tasks."
+         ]
+        },
+        {
+         "t": "Within 30 days",
+         "l": [
+          "Write my map: a dream, a vision, a mission, one sentence each (exercise “Draw yourself a map”).",
+          "Write down every expense for 30 days, even the smallest, to see where my money goes.",
+          "Set aside a small sum as soon as I receive an income, before spending.",
+          "If I have no income: decide on my first path (job, small activity, apprenticeship) and take one step a day for a week (exercise “My plan to find and secure a job”)."
+         ]
+        },
+        {
+         "t": "Within 90 days",
+         "l": [
+          "Choose a useful learning path (short course, learning from someone) and begin it.",
+          "Find a more advanced person who agrees to advise me (mentor, corrector, partner).",
+          "Complete a first 30-day mini-project (exercise “My first 30-day mini-project”)."
+         ]
+        }
+       ],
+       "eviter": "chasing the big win, quick gains, investments whose workings I do not understand, and any payment to be hired."
+      },
+      {
+       "min": 67,
+       "titre": "I'm building: structuring what I have",
+       "message": "You have a foundation. What you lack is structure: figures, dates, written decisions. What you write down, you can follow. What you keep in your head, you can forget.",
+       "blocs": [
+        {
+         "t": "This week",
+         "l": [
+          "Reread my map and check that my goals are written in order, with deadlines.",
+          "List my income and my expenses for the month, to see my real balance."
+         ]
+        },
+        {
+         "t": "Within 30 days",
+         "l": [
+          "Set up a written monthly budget: income, fixed expenses, savings, giving.",
+          "List my debts (to whom, how much, due when) and set a repayment plan.",
+          "In my job: ask my manager which results really matter to them, and produce more of them (exercise “My plan for moving up or resuming my search”, M14.2).",
+          "If I have a business idea: test it with three customers before investing (exercise “My idea, my diagnosis, and the three-customer test”)."
+         ]
+        },
+        {
+         "t": "Within 90 days",
+         "l": [
+          "Write my project file: problem, expected result, budget, risks (exercise “My project file”).",
+          "Move forward on status and formalities if my activity is growing (exercise “Status and formalities: what to choose?”).",
+          "Take a specific course in the skill I am missing.",
+          "Learn to recognize a scam before placing a single franc (exercise “Scam or serious investment?”, M14.2)."
+         ]
+        }
+       ],
+       "eviter": "scattering myself across several ideas at once, and placing money in a venture I cannot explain in two sentences."
+      },
+      {
+       "min": 94,
+       "titre": "I'm moving forward: growing and protecting",
+       "message": "You have a solid foundation. The risk now is to think you have arrived, to scatter yourself, or to lose through carelessness what you have built. Your wealth becomes a tool for serving.",
+       "blocs": [
+        {
+         "t": "This week",
+         "l": [
+          "Review my map and update it for the next three years.",
+          "Check that I have a reserve to last a few months if my income stops."
+         ]
+        },
+        {
+         "t": "Within 30 days",
+         "l": [
+          "Calculate my cost price, my margin and my break-even point (exercise “Price and break-even point”, M14.2).",
+          "Put my cash flow, quotes, invoices and follow-ups in order (exercise “Cash flow, invoice and follow-up”, M14.2).",
+          "Write my red lines: what I will never do, even for a big gain."
+         ]
+        },
+        {
+         "t": "Within 90 days",
+         "l": [
+          "Write my investment plan: where the money goes, who holds it, how I get it back (exercise “My investment plan”, M14.2).",
+          "Do not put all my resources into a single venture.",
+          "Train or accompany someone: this is how a leader grows.",
+          "Decide how my wealth will serve others: family, Church, community."
+         ]
+        }
+       ],
+       "eviter": "thinking you have nothing more to learn, and following a promise of gains that flatters your pride more than it respects your prudence."
+      }
+     ],
+     "note": "This test shows where you stand today, not who you will be tomorrow. A low level is not shameful: it is a starting point. Choose a first milestone and talk about it with your corrector or your partner."
     }
    ]
   },
@@ -750,9 +1007,8 @@
   {
    "id": "test_leadership",
    "titre": "My leadership test (60 statements)",
-   "facultatif": true,
    "consigne": "For each statement, choose the number that matches your real life, not the life you would like to have.",
-   "intro_html": "<p>This test contains <strong>60 statements</strong>, shown in mixed order. Allow about fifteen minutes. Answer honestly: no one will judge you, this is where the work begins. Once you have given all 60 answers, you will see your score out of 10 for each leadership competency, your level and your <strong>priority area</strong>.</p><p>This test is optional for validating the module, but it matters for what comes next: your score for each competency will be carried into step S8 of your PDP in the Mise en Action program. You can take it again later to measure your progress.</p>",
+   "intro_html": "<p>This test contains <strong>60 statements</strong>, shown in mixed order. Allow about fifteen minutes. Answer honestly: no one will judge you, this is where the work begins. Once you have given all 60 answers, you will see your score out of 10 for each leadership competency, your level and your <strong>priority area</strong>.</p><p>This test is <strong>required</strong> to validate the module, and it matters for what comes next: your score for each competency will be carried into step S8 of your PDP in the Mise en Action program. You can take it again later to measure your progress. After the test, make your leadership decision in the next exercise.</p>",
    "directIntro": true,
    "champs": [
     {
@@ -880,7 +1136,8 @@
         4,
         5,
         6
-       ]
+       ],
+       "action": "Write my vision in two sentences and share it with three people I work with."
       },
       {
        "nom": "2. Effective communication",
@@ -891,7 +1148,8 @@
         10,
         11,
         12
-       ]
+       ],
+       "action": "In every important conversation this week, restate what the other person says before answering."
       },
       {
        "nom": "3. Decision-making",
@@ -902,7 +1160,8 @@
         16,
         17,
         18
-       ]
+       ],
+       "action": "For a decision I keep putting off: set a deadline, ask two wise people for advice, then decide."
       },
       {
        "nom": "4. Team management",
@@ -913,7 +1172,8 @@
         22,
         23,
         24
-       ]
+       ],
+       "action": "Entrust a real responsibility to someone and follow it every week; publicly encourage one person."
       },
       {
        "nom": "5. Conflict resolution",
@@ -924,7 +1184,8 @@
         28,
         29,
         30
-       ]
+       ],
+       "action": "Go to a person I have tension with, listen first; ask forgiveness if I am wrong."
       },
       {
        "nom": "6. Emotional intelligence",
@@ -935,7 +1196,8 @@
         34,
         35,
         36
-       ]
+       ],
+       "action": "Each evening, note what I felt most strongly and how I reacted; decide nothing in anger."
       },
       {
        "nom": "7. Integrity and ethics",
@@ -946,7 +1208,8 @@
         40,
         41,
         42
-       ]
+       ],
+       "action": "Spot one thing where I am not the same in public and in private and correct it; keep a promise left hanging."
       },
       {
        "nom": "8. Innovation and creativity",
@@ -957,7 +1220,8 @@
         46,
         47,
         48
-       ]
+       ],
+       "action": "Note three problems around me and imagine a small solution for each, to test on a small scale."
       },
       {
        "nom": "9. Resilience",
@@ -968,7 +1232,8 @@
         52,
         53,
         54
-       ]
+       ],
+       "action": "Write what I learned from my last trial and share it with someone going through one; protect my rest."
       },
       {
        "nom": "10. Mentoring and training",
@@ -979,7 +1244,8 @@
         58,
         59,
         60
-       ]
+       ],
+       "action": "Ask a more experienced person to accompany me, and choose someone I help to grow."
       }
      ],
      "resultat": "bilan",
@@ -1014,7 +1280,44 @@
        "🟢 Established leader (141 to 180)"
       ]
      ],
-     "note": "This test shows where you stand today, not who you will be tomorrow. Choose your lowest competency as your first area of work, and talk about it with your corrector or your mentor."
+     "note": "This test shows where you stand today, not who you will be tomorrow. Choose your lowest competency as your first area of work, and talk about it with your corrector or your mentor.",
+     "actionLabel": "A possible action for your next 30 days"
+    }
+   ]
+  },
+  {
+   "id": "decision_leadership",
+   "titre": "My leadership decision",
+   "consigne": "A test changes nothing until it is followed by a decision. First take the leadership test above, choose your lowest competency as your first area of work (in case of a tie, the one that costs you most today), then write your commitment.",
+   "champs": [
+    {
+     "id": "forts",
+     "type": "textarea",
+     "label": "My two strongest competencies",
+     "required": true
+    },
+    {
+     "id": "prio",
+     "type": "textarea",
+     "label": "My priority competency (the lowest score)",
+     "required": true
+    },
+    {
+     "id": "action",
+     "type": "textarea",
+     "label": "Why it matters to me, and my concrete action for the next 30 days: what, when, how I will know it is done",
+     "required": true
+    },
+    {
+     "id": "temoin",
+     "type": "textarea",
+     "label": "The person I tell about it (corrector, mentor or partner) and the date",
+     "required": true
+    },
+    {
+     "id": "engage",
+     "type": "check",
+     "label": "With God's help, I commit to carry out this action to the end and to retake the leadership test to measure my progress."
     }
    ]
   },
@@ -1484,7 +1787,7 @@
    {
     "id": "depart",
     "type": "textarea",
-    "label": "My starting point: my situation, what I already have in hand, and what financial freedom means to me",
+    "label": "My starting point: my level and my priority area on the “Where I stand” test, and the first milestone I choose to carry out",
     "required": true
    },
    {

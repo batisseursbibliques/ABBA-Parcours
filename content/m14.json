@@ -408,7 +408,7 @@
    "id": "depart",
    "titre": "Où j'en suis : mon test de création de richesse",
    "consigne": "Avant d’avancer dans le module, prends conscience de là où tu en es. Il n’y a pas de bonne ou de mauvaise réponse : on commence là où on est, avec ce qu’on a. Réponds selon ta vie réelle, pas selon ce que tu voudrais qu’elle soit.",
-   "intro_html": "<p>Ce test contient <strong>40 affirmations</strong>, présentées dans le désordre. Compte quinze à vingt minutes. Réponds honnêtement : personne ne te jugera, ce n’est pas un concours, c’est un miroir. Tant qu’on ne sait pas où l’on est, on tourne sur place.</p><p>Une fois les 40 réponses données, tu verras ton total par domaine, ton niveau (<strong>Je démarre</strong>, <strong>Je construis</strong> ou <strong>J’avance</strong>), ton <strong>domaine prioritaire</strong> et des <strong>jalons adaptés à ton niveau</strong>. Ce sont des idées et des repères, pas un plan imposé. Tu peux refaire le test plus tard pour mesurer ta progression. Ensuite, quelques lignes pour te situer en mots à toi.</p>",
+   "intro_html": "<p>Ce test contient <strong>40 affirmations</strong>, présentées dans le désordre. Compte quinze à vingt minutes. Réponds honnêtement : personne ne te jugera, ce n’est pas un concours, c’est un miroir. Tant qu’on ne sait pas où l’on est, on tourne sur place.</p><p>Une fois les 40 réponses données, tu verras ton total par domaine, ton niveau (<strong>Je démarre</strong>, <strong>Je construis</strong> ou <strong>J’avance</strong>), ton <strong>domaine prioritaire</strong> et des <strong>jalons adaptés à ton niveau</strong>. Ce sont des idées et des repères, pas un plan imposé. Tu peux refaire le test plus tard pour mesurer ta progression.</p>",
    "directIntro": true,
    "champs": [
     {
@@ -695,36 +695,6 @@
       }
      ],
      "note": "Ce test montre où tu en es aujourd'hui, pas qui tu seras demain. Un niveau bas n'est pas une honte : c'est un point de départ. Choisis un premier jalon et parles-en avec ton correcteur ou ton binôme."
-    },
-    {
-     "id": "sit",
-     "type": "select",
-     "label": "Là où j’en suis aujourd’hui",
-     "required": true,
-     "options": [
-      "Je cherche un emploi ou une première activité",
-      "J’ai un emploi",
-      "Je travaille à mon compte ou j’ai une entreprise",
-      "Je suis tombé(e) de haut et je dois me relever"
-     ]
-    },
-    {
-     "id": "maison",
-     "type": "textarea",
-     "label": "Ce que j’ai déjà entre les mains (un savoir-faire, de l’expérience, du matériel, des relations, un peu d’argent)",
-     "required": true
-    },
-    {
-     "id": "fidele",
-     "type": "textarea",
-     "label": "Là où je suis, une chose que je peux faire avec plus de fidélité dès cette semaine",
-     "required": true
-    },
-    {
-     "id": "liberte",
-     "type": "textarea",
-     "label": "Pour moi, la liberté financière veut dire (en mes propres mots : ce que je veux avoir couvert, et pour servir qui)",
-     "required": true
     }
    ]
   },
@@ -1817,7 +1787,7 @@
    {
     "id": "depart",
     "type": "textarea",
-    "label": "Mon point de départ : mon niveau et mon domaine prioritaire au test « Où j’en suis », ma situation, ce que j’ai déjà entre les mains, et ce que la liberté financière veut dire pour moi",
+    "label": "Mon point de départ : mon niveau et mon domaine prioritaire au test « Où j’en suis », et le premier jalon que je choisis de réaliser",
     "required": true
    },
    {
