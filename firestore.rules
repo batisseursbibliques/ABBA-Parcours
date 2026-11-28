@@ -502,6 +502,17 @@ service cloud.firestore {
         get(/databases/$(database)/documents/formation/$(uid)).data.get('bloque', {}).get('actif', false) == true;
     }
 
+    // Accès au Parcours validé : l'étudiant ne peut écrire dans sa formation que si son inscription (enrollments/{uid}_parcours)
+    // a été approuvée (statut « active ») par un coordinateur. Un simple compte (ABBA Life), une demande en attente,
+    // un refus ou une radiation n'écrit rien dans le Parcours, même en contournant l'application.
+    // Les coordinateurs (isAdmin) ne sont pas concernés : ils n'ont pas d'inscription à faire.
+    function parcoursActif(uid) {
+      return isAdmin() || (
+        exists(/databases/$(database)/documents/enrollments/$(uid + '_parcours')) &&
+        get(/databases/$(database)/documents/enrollments/$(uid + '_parcours')).data.get('status', '') == 'active'
+      );
+    }
+
     match /formation/{uid} {
       // Document de synthèse (modules acquis, posés par le coordinateur)
       allow read: if hasDroit('suivi') || hasDroit('corrections') || (request.auth != null && request.auth.uid == uid) || isCorrecteurOf(uid);
@@ -511,11 +522,11 @@ service cloud.firestore {
         allow read: if hasDroit('suivi') || hasDroit('corrections') || (request.auth != null && request.auth.uid == uid) || isCorrecteurOf(uid);
 
         // L'étudiant écrit ses réponses, jamais la validation
-        allow create: if request.auth != null && request.auth.uid == uid && !isBlocked(uid) && payeOk(uid, mid)
+        allow create: if request.auth != null && request.auth.uid == uid && parcoursActif(uid) && !isBlocked(uid) && payeOk(uid, mid)
           && request.resource.data.keys().hasOnly(['qcm','exercices','ficheData','ficheStatus','submittedAt','updatedAt','lu','done','doneAt'])
           && request.resource.data.get('ficheStatus', 'draft') in ['draft', 'submitted'];
 
-        allow update: if (request.auth != null && request.auth.uid == uid && !isBlocked(uid) && payeOk(uid, mid)
+        allow update: if (request.auth != null && request.auth.uid == uid && parcoursActif(uid) && !isBlocked(uid) && payeOk(uid, mid)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qcm','exercices','ficheData','ficheStatus','submittedAt','updatedAt','lu','done','doneAt'])
             && resource.data.get('ficheStatus', 'draft') in ['draft', 'returned']
             && (request.resource.data.get('ficheStatus', 'draft') in ['draft', 'submitted']
@@ -537,7 +548,7 @@ service cloud.firestore {
       // L'étudiant l'écrit seulement pour un module qu'il a terminé ; les coordinateurs le lisent.
       match /avis/{mid} {
         allow read: if (request.auth != null && request.auth.uid == uid) || hasDroit('suivi');
-        allow create, update: if request.auth != null && request.auth.uid == uid
+        allow create, update: if request.auth != null && request.auth.uid == uid && parcoursActif(uid)
           && request.resource.data.keys().hasOnly(['clarte','utilite','manque','maj'])
           && request.resource.data.clarte is int && request.resource.data.clarte >= 1 && request.resource.data.clarte <= 5
           && request.resource.data.utilite is int && request.resource.data.utilite >= 1 && request.resource.data.utilite <= 5
@@ -555,7 +566,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['numero','type','nom','titre','mid','date','creeLe','pays','sigCoord'])
           && sigCoordOk()
           && request.resource.data.creeLe == request.time
-          && ((request.auth.uid == uid && request.resource.data.type == 'module' && request.resource.data.mid == key)
+          && ((request.auth.uid == uid && parcoursActif(uid) && request.resource.data.type == 'module' && request.resource.data.mid == key)
               || (request.resource.data.type == 'parcours' && key == 'parcours' && hasDroit('suivi')));
         allow update: if false;
         allow delete: if hasDroit('suivi');
@@ -570,7 +581,7 @@ service cloud.firestore {
           && request.resource.data.date == request.time
           && request.resource.data.mid is string && request.resource.data.mid.size() <= 12
           && request.resource.data.texte is string && request.resource.data.texte.size() >= 1 && request.resource.data.texte.size() <= 1000
-          && ((request.resource.data.de == 'eleve' && request.auth.uid == uid && !isBlocked(uid))
+          && ((request.resource.data.de == 'eleve' && request.auth.uid == uid && parcoursActif(uid) && !isBlocked(uid))
               || (request.resource.data.de == 'correcteur' && isCorrecteurOf(uid)));
         allow update: if false;
         allow delete: if hasDroit('suivi');
@@ -580,9 +591,9 @@ service cloud.firestore {
       // commencer compte ; les cases quotidiennes restent cochables même après l'envoi de la fiche.
       match /suivis/{sid} {
         allow read: if hasDroit('suivi') || hasDroit('corrections') || (request.auth != null && request.auth.uid == uid) || isCorrecteurOf(uid);
-        allow create: if request.auth != null && request.auth.uid == uid && (sid == 'declaration' || sid == 'journee' || !isBlocked(uid))
+        allow create: if request.auth != null && request.auth.uid == uid && parcoursActif(uid) && (sid == 'declaration' || sid == 'journee' || !isBlocked(uid))
           && request.resource.data.keys().hasOnly(['mid','exId','fid','titre','jours','labels','cibles','pas','start','done','notes','updatedAt']);
-        allow update: if (request.auth != null && request.auth.uid == uid && (sid == 'declaration' || sid == 'journee' || !isBlocked(uid))
+        allow update: if (request.auth != null && request.auth.uid == uid && parcoursActif(uid) && (sid == 'declaration' || sid == 'journee' || !isBlocked(uid))
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done','notes','updatedAt']))
           || hasDroit('suivi');
         allow delete: if hasDroit('suivi');
@@ -591,7 +602,7 @@ service cloud.firestore {
       // Révisions après validation : réponses refaites, privées (ni correcteur ni coordinateur ne les lisent)
       match /revisions/{mid} {
         allow read: if request.auth != null && request.auth.uid == uid;
-        allow create, update: if request.auth != null && request.auth.uid == uid
+        allow create, update: if request.auth != null && request.auth.uid == uid && parcoursActif(uid)
           && request.resource.data.keys().hasOnly(['lu','qcm','exercices','updatedAt']);
       }
 
@@ -616,7 +627,7 @@ service cloud.firestore {
       }
       match /declarations/{did} {
         allow read: if (request.auth != null && request.auth.uid == uid) || hasDroit('paiements');
-        allow create: if request.auth != null && request.auth.uid == uid
+        allow create: if request.auth != null && request.auth.uid == uid && parcoursActif(uid)
           && request.resource.data.keys().hasOnly(['montant','mode','reference','statut','creeLe','updatedAt'])
           && request.resource.data.statut == 'attente'
           && request.resource.data.montant is number && request.resource.data.montant >= 100 && request.resource.data.montant <= 100000
@@ -628,7 +639,7 @@ service cloud.firestore {
       // Calendrier de lecture : jours lus (écrits par l'élève) + résumé lisible par le suivi
       match /lecture/{pid} {
         allow read: if hasDroit('suivi') || hasDroit('corrections') || (request.auth != null && request.auth.uid == uid) || isCorrecteurOf(uid);
-        allow create, update: if request.auth != null && request.auth.uid == uid
+        allow create, update: if request.auth != null && request.auth.uid == uid && parcoursActif(uid)
           && request.resource.data.keys().hasOnly(['plan','start','done','resume','updatedAt']);
         allow delete: if hasDroit('suivi');
       }
@@ -636,12 +647,12 @@ service cloud.firestore {
       // Indisponibilités signalées par l'élève (maladie, déplacement…) : visibles par lui, son correcteur et les coordinateurs
       match /indispos/{iid} {
         allow read: if hasDroit('suivi') || hasDroit('corrections') || (request.auth != null && request.auth.uid == uid) || isCorrecteurOf(uid);
-        allow create: if request.auth != null && request.auth.uid == uid
+        allow create: if request.auth != null && request.auth.uid == uid && parcoursActif(uid)
           && request.resource.data.keys().hasOnly(['debut','fin','finInconnue','motif','creeLe','updatedAt'])
           && request.resource.data.motif is string
           && request.resource.data.motif.size() >= 10 && request.resource.data.motif.size() <= 2000;
         // L'élève met fin ou annule ; le correcteur ou le coordinateur marque seulement « pris en compte »
-        allow update: if (request.auth != null && request.auth.uid == uid
+        allow update: if (request.auth != null && request.auth.uid == uid && parcoursActif(uid)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fin','finInconnue','repriseLe','annule','updatedAt']))
           || ((hasDroit('suivi') || hasDroit('corrections') || isCorrecteurOf(uid))
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vu','updatedAt']));
