@@ -122,6 +122,14 @@ async function getContact(uid) {
   const snap = await lireDoc(doc(db, "users", uid, "priv", "contact"));
   return snap.exists() ? snap.data() : {};
 }
+/* Numéro de téléphone seul (écran obligatoire à l'entrée) : n'altère ni le nom ni le reste de la fiche. */
+async function savePhone(uid, tel, whatsapp) {
+  const t = String(tel || "").trim(), w = String(whatsapp || "").trim();
+  await setDoc(doc(db, "users", uid), { telephone: t }, { merge: true });
+  await setDoc(doc(db, "users", uid, "priv", "contact"), { telephone: t, ...(w ? { whatsapp: w } : {}), updatedAt: serverTimestamp() }, { merge: true });
+  try { await setDoc(doc(db, "summaries", uid), { telephone: t, updatedAt: serverTimestamp() }, { merge: true }); } catch (e) { /* le résumé sera complété à la prochaine activité */ }
+  return t;
+}
 async function saveProfil(uid, identite, contact) {
   const prenom = (identite.prenom || "").trim(), nomFam = (identite.nom || "").trim();
   const full = (prenom + " " + nomFam).trim();
@@ -909,7 +917,7 @@ window.AbbaSync = {
   watchAdmins, addAdmin, removeAdmin, setBloque,
   watchModulesConfig, saveModulesConfig,
   watchParcours, saveParcours,
-  loadAllSummaries, loadAllSummariesValidees, saveModulesSummary,
+  loadAllSummaries, loadAllSummariesValidees, saveModulesSummary, savePhone,
   createBinome, deleteBinome, loadAllBinomes, findMyBinome, watchBinome, saveMyFiche,
   watchBinomeMessages, sendBinomeMessage, deleteBinomeMessage,
   watchMyGeste, saveMyGeste,

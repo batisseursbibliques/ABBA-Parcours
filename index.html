@@ -74,6 +74,20 @@
   </div>
 </div>
 
+<!-- ===== ÉCRAN TÉLÉPHONE OBLIGATOIRE ===== -->
+<div class="auth-screen" id="telGateScreen" style="display:none;">
+  <div class="auth-box" style="text-align:center;">
+    <img src="logo.png" alt="Logo ABBA" class="auth-logo">
+    <h1 id="telGateTitle">Complète ton profil</h1>
+    <p class="auth-hint" id="telGateText"></p>
+    <label class="field" style="text-align:left;"><span id="telGateLabel">Téléphone</span><input type="tel" id="telGateTel" autocomplete="tel" placeholder="+229 01 …"></label>
+    <label class="field" style="text-align:left;"><span id="telGateLabelWa">Numéro WhatsApp (s'il est différent)</span><input type="tel" id="telGateWa" autocomplete="tel"></label>
+    <p class="auth-error" id="telGateErr" style="color:var(--brick);min-height:1.2em;"></p>
+    <button class="btn-primary" id="telGateBtn" style="width:100%;">Enregistrer et continuer</button>
+    <button class="btn-secondary" id="telGateOut" style="margin-top:12px;width:100%;">Se déconnecter</button>
+  </div>
+</div>
+
 <div class="app" id="app" style="display:none;">
   <header class="topbar">
     <div class="brand">

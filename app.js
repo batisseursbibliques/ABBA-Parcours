@@ -314,6 +314,7 @@ async function onAuthChanged(user) {
     if (allerALAccueil()) return;
     document.getElementById("authScreen").style.display = "flex";
     document.getElementById("app").style.display = "none";
+    const tg = document.getElementById("telGateScreen"); if (tg) tg.style.display = "none";
     return;
   }
 
@@ -321,8 +322,9 @@ async function onAuthChanged(user) {
   accueilConnecte();
 
   // ── Enrollment : vérifier l'accès (sauf pour les admins) ───
+  let enrollment = null;
   if (!window.AbbaSync.isAdminEmail(user.email)) {
-    const enrollment = await window.AbbaSync.getMyEnrollment(user.uid, "parcours");
+    enrollment = await window.AbbaSync.getMyEnrollment(user.uid, "parcours");
     if (!enrollment) {
       // Aucune demande : la demande se fait volontairement depuis l'accueil (téléphone, naissance, tuteur…), jamais automatiquement ici
       if (allerALAccueil("demande=formation")) return;
@@ -333,8 +335,12 @@ async function onAuthChanged(user) {
   }
   // ── Accès validé ────────────────────────────────────────────
 
+  // ── Numéro de téléphone obligatoire : sans lui, on ne peut pas aider la personne ──
+  if (!window.AbbaSync.isAdminEmail(user.email) && !(await verifierTelephone(user, enrollment))) return;
+
   document.getElementById("authScreen").style.display = "none";
   document.getElementById("enrollmentScreen").style.display = "none";
+  { const tg = document.getElementById("telGateScreen"); if (tg) tg.style.display = "none"; }
   document.getElementById("app").style.display = "";
   document.getElementById("accountEmailHint").textContent = `Connecté(e) en tant que ${user.displayName || user.email} (${user.email})`;
   const ehA = document.getElementById("accountEmailHintAccueil"); if (ehA) ehA.textContent = `Connecté(e) en tant que ${user.displayName || user.email} (${user.email})`;
@@ -2019,6 +2025,44 @@ Bâtisseurs ayant renseigné leur profil (MBTI) : ${avecMbti}/${total}
 /* ============================================================
    ENROLLMENT — écran d'attente + panneau admin
    ============================================================ */
+/* Téléphone indispensable : tant qu'il manque (ou qu'il est invalide), la personne reste sur cet écran. */
+async function verifierTelephone(user, enrollment) {
+  const nb = (s) => String(s || "").replace(/\D/g, "").length;
+  let pr = {}, ct = {};
+  try {
+    [pr, ct] = await Promise.all([
+      window.AbbaSync.getUserProfile(user.uid).then(x => x || {}),
+      window.AbbaSync.getContact(user.uid).then(x => x || {}),
+    ]);
+  } catch (e) { return true; }   // lecture impossible (hors connexion) : on n'enferme personne dehors
+  const tel = nb(pr.telephone) >= 8 ? pr.telephone : (nb(ct.telephone) >= 8 ? ct.telephone : "");
+  if (tel) {
+    if (nb(pr.telephone) < 8) window.AbbaSync.savePhone(user.uid, tel, "").catch(() => {});   // le coordinateur doit aussi le voir
+    return true;
+  }
+  const en = window.I18N && window.I18N.lang === "en", $ = (id) => document.getElementById(id);
+  const T = (fr, e) => (en ? e : fr);
+  $("authScreen").style.display = "none"; $("app").style.display = "none"; $("enrollmentScreen").style.display = "none";
+  $("telGateScreen").style.display = "flex";
+  $("telGateTitle").textContent = T("Complète ton profil", "Complete your profile");
+  $("telGateText").textContent = T("Ton numéro de téléphone est indispensable : sans lui, ton correcteur et les coordinateurs ne pourront pas te joindre ni t'aider si tu as une difficulté. Enregistre-le pour entrer dans le Parcours.", "Your phone number is required: without it your corrector and the coordinators cannot reach you or help you if you struggle. Save it to enter the Course.");
+  $("telGateLabel").textContent = T("Téléphone", "Phone");
+  $("telGateLabelWa").textContent = T("Numéro WhatsApp (s'il est différent)", "WhatsApp number (if different)");
+  $("telGateBtn").textContent = T("Enregistrer et continuer", "Save and continue");
+  $("telGateOut").textContent = T("Se déconnecter", "Log out");
+  $("telGateTel").value = (enrollment && enrollment.telephone) || pr.telephone || ct.telephone || "";
+  $("telGateOut").onclick = () => window.AbbaSync.logOut();
+  $("telGateBtn").onclick = async () => {
+    const v = $("telGateTel").value.trim(), w = $("telGateWa").value.trim(), err = $("telGateErr"); err.textContent = "";
+    if (nb(v) < 8) { err.textContent = T("Numéro de téléphone invalide (au moins 8 chiffres, avec l'indicatif du pays si tu es à l'étranger).", "Invalid phone number (at least 8 digits, with the country code if you are abroad)."); return; }
+    if (w && nb(w) < 8) { err.textContent = T("Numéro WhatsApp invalide.", "Invalid WhatsApp number."); return; }
+    const btn = $("telGateBtn"); btn.disabled = true;
+    try { await window.AbbaSync.savePhone(user.uid, v, w); location.reload(); }
+    catch (e) { err.textContent = T("Impossible d'enregistrer pour le moment. Vérifie ta connexion et réessaie.", "Unable to save right now. Check your connection and try again."); btn.disabled = false; }
+  };
+  return false;
+}
+
 function showEnrollmentScreen(status) {
   document.getElementById("authScreen").style.display = "none";
   document.getElementById("app").style.display = "none";
