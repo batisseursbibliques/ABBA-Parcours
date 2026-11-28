@@ -709,7 +709,7 @@ async function renderCoordModules() {
   const alertsBox = document.getElementById("coordAlerts");
   body.innerHTML = `<tr><td colspan="5">Chargement…</td></tr>`;
   try {
-    const [sums, liens] = await Promise.all([window.AbbaSync.loadAllSummaries(), window.AbbaSync.loadAllLiens().catch(() => [])]);
+    const [sums, liens] = await Promise.all([window.AbbaSync.loadAllSummariesValidees(), window.AbbaSync.loadAllLiens().catch(() => [])]);
     const rows = sums.filter(r => r.email || r.nom);
     await Promise.all(rows.map(async r => {
       try { r.a = await window.Formation.analyse(r.uid); } catch (e) { console.error("analyse", r.uid, e); r.a = null; }
@@ -1050,7 +1050,7 @@ async function loadBinomesManager() {
   if (!IS_ADMIN) return;
   try {
     const [summaries, binomes] = await Promise.all([
-      window.AbbaSync.loadAllSummaries(),
+      window.AbbaSync.loadAllSummariesValidees(),
       window.AbbaSync.loadAllBinomes(),
     ]);
     const nameByEmail = {};
@@ -1109,7 +1109,7 @@ async function loadBinomesManager() {
     if (!e1 || !e2) { errEl.textContent = "Choisis les deux Bâtisseurs."; return; }
     if (e1 === e2) { errEl.textContent = "Choisis deux Bâtisseurs différents."; return; }
     try {
-      const summaries = await window.AbbaSync.loadAllSummaries();
+      const summaries = await window.AbbaSync.loadAllSummariesValidees();
       const s1 = summaries.find(s => (s.email || "").toLowerCase() === e1.toLowerCase());
       const s2 = summaries.find(s => (s.email || "").toLowerCase() === e2.toLowerCase());
       if (!s1 || !s2) { errEl.textContent = "Bâtisseur introuvable — réessaie."; return; }
@@ -1546,7 +1546,7 @@ async function renderSeancesAdmin() {
   if (!wrap) return;
 
   let summaries = [];
-  try { summaries = await window.AbbaSync.loadAllSummaries(); } catch (err) { console.error(err); }
+  try { summaries = await window.AbbaSync.loadAllSummariesValidees(); } catch (err) { console.error(err); }
   const membres = summaries.filter(s => s.email).map(s => ({ uid: s.uid, nom: s.nom || s.email }));
 
   wrap.innerHTML = "";

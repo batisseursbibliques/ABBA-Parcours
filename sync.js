@@ -378,6 +378,14 @@ async function loadAllSummaries() {
   const snap = await getDocs(collection(db, "summaries"));
   return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
 }
+/* Seules les personnes dont le coordinateur a validé l'accès au Parcours (inscription « active ») :
+   un simple compte (ABBA Life) ou une demande en attente n'apparaît jamais dans les listes de Coordination. */
+async function loadAllSummariesValidees() {
+  const [snap, ins] = await Promise.all([getDocs(collection(db, "summaries")), getDocs(collection(db, "enrollments"))]);
+  const valides = new Set();
+  ins.docs.forEach(d => { const e = d.data(); if (e.app === "parcours" && e.status === "active") valides.add(String(e.uid || d.id.replace(/_parcours$/, ""))); });
+  return snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(x => valides.has(String(x.uid)));
+}
 async function saveModulesSummary(uid, summary) {
   await setDoc(doc(db, "summaries", uid), { ...summary, updatedAt: serverTimestamp() }, { merge: true });
 }
@@ -899,7 +907,7 @@ window.AbbaSync = {
   watchAdmins, addAdmin, removeAdmin, setBloque,
   watchModulesConfig, saveModulesConfig,
   watchParcours, saveParcours,
-  loadAllSummaries, saveModulesSummary,
+  loadAllSummaries, loadAllSummariesValidees, saveModulesSummary,
   createBinome, deleteBinome, loadAllBinomes, findMyBinome, watchBinome, saveMyFiche,
   watchBinomeMessages, sendBinomeMessage, deleteBinomeMessage,
   watchMyGeste, saveMyGeste,

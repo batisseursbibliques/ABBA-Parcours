@@ -1849,7 +1849,7 @@ async function reviewFromUi(b) {
 /* ---------- Coordinateur : correcteurs, liens, modules acquis ---------- */
 async function loadAdmin() {
   try {
-    const [liens, sums] = await Promise.all([S().loadAllLiens(), S().loadAllSummaries()]);
+    const [liens, sums] = await Promise.all([S().loadAllLiens(), S().loadAllSummariesValidees()]);
     st.adm.liens = liens;
     st.adm.students = sums.filter((s) => s.email).sort((a, b) => (a.nom || "").localeCompare(b.nom || ""));
     const metas = {};
