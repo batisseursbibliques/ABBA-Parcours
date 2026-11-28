@@ -8,6 +8,7 @@
    avec le droit « suivi » et de son correcteur (pour pouvoir la retrouver et l'aider).
    ========================================================================= */
 import { BENIN_GEO, listePays } from "./geo.js";
+import { normaliser as normaliserTel, formater as formaterTel, versWhatsApp } from "./telephone.js";
 
 const EN = () => window.I18N?.lang === "en";
 const T = (fr, en) => (EN() ? en : fr);
@@ -60,6 +61,7 @@ function ageDe(iso) {
   if (isNaN(b.getTime()) || b > t || b.getFullYear() < 1900) return null;
   return t.getFullYear() - b.getFullYear() - ((t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) ? 1 : 0);
 }
+const fmtTel = (t) => (String(t || "").startsWith("+") ? formaterTel(t) : String(t || ""));
 const opt = (v, label, sel) => `<option value="${esc(v)}"${sel ? " selected" : ""}>${esc(label)}</option>`;
 
 const profilRempli = (c, pr) => !!(c && c.naissance && (c.commune || c.ville || c.region || c.quartier) && ((pr && pr.telephone) || (c && c.telephone)));
@@ -78,7 +80,7 @@ function formSections() {
     ["identite", T("Identité", "Identity"), `
       <label class="field"><span>${T("Prénom", "First name")}</span><input type="text" id="pf-prenom" value="${esc(prenom)}" autocomplete="given-name"></label>
       <label class="field"><span>${T("Nom de famille", "Last name")}</span><input type="text" id="pf-nom" value="${esc(nomFam)}" autocomplete="family-name"></label>
-      <label class="field"><span>${T("Téléphone", "Phone")}</span><input type="tel" id="pf-tel" value="${esc(pr.telephone || "")}" autocomplete="tel" placeholder="+229 01 …"></label>
+      <label class="field"><span>${T("Téléphone", "Phone")}</span><input type="tel" id="pf-tel" value="${esc(fmtTel(pr.telephone))}" autocomplete="tel" placeholder="+229 01 …"></label>
       <label class="field"><span>${T("Numéro WhatsApp (s'il est différent)", "WhatsApp number (if different)")}</span><input type="tel" id="pf-whatsapp" value="${esc(c.whatsapp || "")}" placeholder="+229 01 …"></label>
       <label class="field"><span>${T("Date de naissance", "Date of birth")}</span><input type="date" id="pf-naissance" value="${esc(c.naissance || "")}" max="${todayISO()}"></label>
       <label class="field"><span>${T("Sexe", "Sex")}</span><select id="pf-sexe" class="text-input">${sexes.map(([v, l]) => opt(v, l, (c.sexe || "") === v)).join("")}</select></label>`],
@@ -115,7 +117,7 @@ function vueSections() {
   const age = ageDe(c.naissance);
   const adresse = [c.quartier, c.arrondissement, c.commune, c.departement, c.ville, c.region, c.paysNom].filter(Boolean).join(", ");
   return [
-    ["identite", T("Identité", "Identity"), ligneVue(T("Nom", "Name"), pr.nom || "") + ligneVue(T("Téléphone", "Phone"), pr.telephone || "") + ligneVue("WhatsApp", c.whatsapp || "")
+    ["identite", T("Identité", "Identity"), ligneVue(T("Nom", "Name"), pr.nom || "") + ligneVue(T("Téléphone", "Phone"), fmtTel(pr.telephone)) + ligneVue("WhatsApp", c.whatsapp || "")
       + ligneVue(T("Né(e) le", "Born on"), c.naissance ? c.naissance + (age !== null ? " (" + age + " " + T("ans", "years old") + ")" : "") : "")
       + ligneVue(T("Sexe", "Sex"), c.sexe === "M" ? T("Homme", "Man") : c.sexe === "F" ? T("Femme", "Woman") : "")],
     ["adresse", T("Où habites-tu ?", "Where do you live?"), ligneVue(T("Adresse", "Address"), adresse) + ligneVue(T("Précisions", "Details"), c.complement || "")],
@@ -246,9 +248,14 @@ function surPays() {
 async function enregistrer() {
   const err = $("pf-err"), ok = $("pf-ok"); err.textContent = ""; ok.textContent = ""; P.message = "";
   const v = (id) => ($(id) ? $(id).value.trim() : "");
-  const prenom = v("pf-prenom"), nom = v("pf-nom"), tel = v("pf-tel");
+  const prenom = v("pf-prenom"), nom = v("pf-nom"), telSaisi = v("pf-tel");
   if (prenom.length < 2 || nom.length < 2) { err.textContent = T("Écris ton prénom et ton nom.", "Write your first name and last name."); return; }
-  if (tel.replace(/\D/g, "").length < 8) { err.textContent = T("Numéro de téléphone invalide (au moins 8 chiffres).", "Invalid phone number (at least 8 digits)."); return; }
+  const paysTel = $("pf-pays") ? $("pf-pays").value : "BJ", paysTelNom = $("pf-pays") && $("pf-pays").selectedOptions[0] ? $("pf-pays").selectedOptions[0].text : paysTel;
+  const rTel = normaliserTel(telSaisi, paysTel, EN() ? "en" : "fr", paysTelNom);
+  if (!rTel.ok) { err.textContent = rTel.message; return; }
+  const tel = rTel.e164;
+  let whatsappNorm = v("pf-whatsapp");
+  if (whatsappNorm) { const rW = normaliserTel(whatsappNorm, paysTel, EN() ? "en" : "fr", paysTelNom); if (!rW.ok) { err.textContent = T("Numéro WhatsApp : ", "WhatsApp number: ") + rW.message; return; } whatsappNorm = rW.e164; }
   const naiss = v("pf-naissance");
   if (naiss) {
     const a = ageDe(naiss);
@@ -258,7 +265,7 @@ async function enregistrer() {
   const pays = $("pf-pays").value;
   const paysNom = ($("pf-pays").selectedOptions[0] || {}).text || pays;
   const contact = {
-    naissance: naiss, sexe: v("pf-sexe"), whatsapp: v("pf-whatsapp"),
+    naissance: naiss, sexe: v("pf-sexe"), whatsapp: whatsappNorm,
     pays, paysNom, quartier: v("pf-quartier"), complement: v("pf-complement"),
     canal: v("pf-canal"), moment: v("pf-moment"), eglise: v("pf-eglise"),
     urgenceNom: v("pf-urg-nom"), urgenceLien: v("pf-urg-lien"), urgenceTel: v("pf-urg-tel"),
@@ -489,7 +496,7 @@ window.addEventListener("abba:profil-modifie", () => { P.contact = P.contact || 
 
 /* ----- Fiche de contact (coordinateurs avec le droit « suivi » et correcteur lié à l'élève) ----- */
 const telLien = (n) => { const d = String(n || "").replace(/[^\d+]/g, ""); return d ? `<a href="tel:${esc(d)}">${esc(n)}</a>` : ""; };
-const waLien = (n) => { const raw = String(n || "").trim(); const d = raw.replace(/\D/g, ""); if (!d) return ""; const intl = raw.startsWith("+") || raw.startsWith("00"); return intl ? `<a href="https://wa.me/${esc(d.replace(/^00/, ""))}" target="_blank" rel="noopener">${esc(raw)}</a>` : esc(raw); };
+const waLien = (n) => { const raw = String(n || "").trim(); if (!raw) return ""; const num = versWhatsApp(raw); return num ? `<a href="https://wa.me/${esc(num)}" target="_blank" rel="noopener">${esc(fmtTel(raw))}</a>` : esc(raw); };
 async function ouvrirFiche(uid, nom) {
   const old = $("ficheOverlay"); if (old) old.remove();
   const ov = document.createElement("div"); ov.id = "ficheOverlay"; ov.className = "fiche-overlay";

@@ -80,7 +80,10 @@
     <img src="logo.png" alt="Logo ABBA" class="auth-logo">
     <h1 id="telGateTitle">Complète ton profil</h1>
     <p class="auth-hint" id="telGateText"></p>
-    <label class="field" style="text-align:left;"><span id="telGateLabel">Téléphone</span><input type="tel" id="telGateTel" autocomplete="tel" placeholder="+229 01 …"></label>
+    <label class="field" style="text-align:left;"><span id="telGateLabelPays">Pays</span><select id="telGatePays" class="text-input"></select></label>
+    <label class="field" style="text-align:left;"><span id="telGateLabel">Téléphone</span><input type="tel" id="telGateTel" autocomplete="tel" placeholder="01 62 62 77 13"></label>
+    <p class="auth-hint" id="telGateHint" style="text-align:left;font-size:.85rem;margin:-4px 0 8px;"></p>
+    <p id="telGatePreview" style="text-align:left;font-size:.9rem;font-weight:600;margin:0 0 8px;min-height:1.2em;"></p>
     <label class="field" style="text-align:left;"><span id="telGateLabelWa">Numéro WhatsApp (s'il est différent)</span><input type="tel" id="telGateWa" autocomplete="tel"></label>
     <p class="auth-error" id="telGateErr" style="color:var(--brick);min-height:1.2em;"></p>
     <button class="btn-primary" id="telGateBtn" style="width:100%;">Enregistrer et continuer</button>

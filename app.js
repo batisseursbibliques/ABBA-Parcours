@@ -1,3 +1,5 @@
+import { normaliser as normaliserTel, versWhatsApp, formater as formaterTel, devinerPays, indicatifDe, CODES_PAYS_TEL, aide as aideTel, exemple as exempleTel, pays_connu } from "./telephone.js";
+import { listePays as listePaysGeo } from "./geo.js";
 /* ============================================================
    PARCOURS BÂTISSEUR
    Utilise le même compte et la même base de données qu'ABBA Life.
@@ -227,7 +229,9 @@ function setupAuthScreen() {
       naissance: val("signupNaissance"), tuteurNom: val("signupTuteurNom"), tuteurTel: val("signupTuteurTel"),
     };
     if (d.prenom.length < 2 || d.nom.length < 2) { errEl.textContent = "Écris ton prénom et ton nom."; return; }
-    if (d.telephone.replace(/\D/g, "").length < 8) { errEl.textContent = "Numéro de téléphone invalide (au moins 8 chiffres, avec l'indicatif du pays si tu es à l'étranger)."; return; }
+    const rt = normaliserTel(d.telephone, "BJ", "fr", "le Bénin");
+    if (!rt.ok) { errEl.textContent = rt.message + " Si tu es à l'étranger, écris le numéro avec + et l'indicatif du pays."; return; }
+    d.telephone = rt.e164;
     if (d.password.length < 8) { errEl.textContent = "Le mot de passe doit faire au moins 8 caractères."; return; }
     const age = ageFromBirth(d.naissance);
     if (age === null) { errEl.textContent = "Date de naissance invalide."; return; }
@@ -663,14 +667,7 @@ function absencesDeSuite(uid) {
 }
 /* ---------- Rappel par WhatsApp (bloc « À surveiller ») ----------
    Le coordinateur appuie sur le bouton : WhatsApp s'ouvre sur la conversation avec la personne, message déjà écrit. */
-function numWhatsApp(tel) {
-  const t = String(tel || "").trim(), d = t.replace(/\D/g, "");
-  if (!d) return "";
-  if (t.startsWith("+")) return d;
-  if (d.startsWith("00")) return d.slice(2);
-  if (d.startsWith("229") && d.length >= 11) return d;
-  return d.length <= 10 ? "229" + d : d;   // numéro béninois saisi sans l'indicatif
-}
+function numWhatsApp(tel) { return versWhatsApp(tel); }   // règles par pays dans telephone.js
 function prenomDe(nom) {
   const t = String(nom || "").trim().split(/\s+/).filter(Boolean);
   const casse = (s) => s === s.toUpperCase() && s !== s.toLowerCase();   // NOM en majuscules
@@ -776,7 +773,7 @@ async function renderCoordModules() {
       const tr = document.createElement("tr");
       tr.className = "coord-row";
       tr.innerHTML = `
-        <td>${r.alertes.length ? "⚠ " : ""}${escC(r.nom || r.email || "—")}<small>${escC(r.telephone || "")}</small>${a && a.bloque ? '<small class="warn">🔒 Parcours bloqué</small>' : ""}${a && a.indispo && a.indispo.actif ? `<small class="warn">⏸ Indisponible${a.indispo.finInconnue ? ", fin inconnue" : a.indispo.fin ? " jusqu'au " + a.indispo.fin.split("-").reverse().join("/") : ""}</small>` : ""}</td>
+        <td>${r.alertes.length ? "⚠ " : ""}${escC(r.nom || r.email || "—")}<small>${escC(r.telephone ? (String(r.telephone).startsWith("+") ? formaterTel(r.telephone) : r.telephone) : "")}</small>${a && a.bloque ? '<small class="warn">🔒 Parcours bloqué</small>' : ""}${a && a.indispo && a.indispo.actif ? `<small class="warn">⏸ Indisponible${a.indispo.finInconnue ? ", fin inconnue" : a.indispo.fin ? " jusqu'au " + a.indispo.fin.split("-").reverse().join("/") : ""}</small>` : ""}</td>
         <td>${a ? `<b>${a.valides}/${a.total}</b><small>${escC(etapeTexte(a))}</small>` : "—"}</td>
         <td>${decl}${jour}</td>
         <td>${presPct}</td>
@@ -2025,9 +2022,9 @@ Bâtisseurs ayant renseigné leur profil (MBTI) : ${avecMbti}/${total}
 /* ============================================================
    ENROLLMENT — écran d'attente + panneau admin
    ============================================================ */
-/* Téléphone indispensable : tant qu'il manque (ou qu'il est invalide), la personne reste sur cet écran. */
+/* Téléphone indispensable : tant qu'il manque (ou qu'il est invalide pour son pays), la personne reste sur cet écran.
+   Les règles par pays (indicatif, nombre de chiffres, 01 du Bénin) sont dans telephone.js. */
 async function verifierTelephone(user, enrollment) {
-  const nb = (s) => String(s || "").replace(/\D/g, "").length;
   let pr = {}, ct = {};
   try {
     [pr, ct] = await Promise.all([
@@ -2035,29 +2032,49 @@ async function verifierTelephone(user, enrollment) {
       window.AbbaSync.getContact(user.uid).then(x => x || {}),
     ]);
   } catch (e) { return true; }   // lecture impossible (hors connexion) : on n'enferme personne dehors
-  const tel = nb(pr.telephone) >= 8 ? pr.telephone : (nb(ct.telephone) >= 8 ? ct.telephone : "");
-  if (tel) {
-    if (nb(pr.telephone) < 8) window.AbbaSync.savePhone(user.uid, tel, "").catch(() => {});   // le coordinateur doit aussi le voir
+  const en = window.I18N && window.I18N.lang === "en", lang = en ? "en" : "fr", $ = (id) => document.getElementById(id);
+  const T = (fr, e) => (en ? e : fr);
+  const pays0 = devinerPays(pr.telephone) || devinerPays(ct.telephone) || (ct.pays && pays_connu(ct.pays) ? ct.pays : "BJ");
+  const bon = [pr.telephone, ct.telephone].map(x => (x ? normaliserTel(x, pays0, lang, pays0) : { ok: false })).find(r => r.ok);
+  if (bon) {   // numéro déjà valide : on le range au bon format (ex. le 01 du Bénin) pour que WhatsApp et la coordination le retrouvent
+    if (pr.telephone !== bon.e164 || ct.telephone !== bon.e164) window.AbbaSync.savePhone(user.uid, bon.e164, "").catch(() => {});
     return true;
   }
-  const en = window.I18N && window.I18N.lang === "en", $ = (id) => document.getElementById(id);
-  const T = (fr, e) => (en ? e : fr);
+  // Pas de numéro valide : écran obligatoire
+  const noms = listePaysGeo(lang), nomDe = (c) => ((noms.find(x => x.code === c) || {}).nom || c);
+  const choix = CODES_PAYS_TEL.slice().sort((a, b) => (a === "BJ" ? -1 : b === "BJ" ? 1 : nomDe(a).localeCompare(nomDe(b), lang)));
+  const sel = $("telGatePays");
+  sel.innerHTML = choix.map(c => `<option value="${c}">${nomDe(c)} (+${indicatifDe(c)})</option>`).join("") + `<option value="XX">${T("Autre pays (avec l'indicatif +…)", "Other country (with the +… code)")}</option>`;
+  sel.value = (enrollment && devinerPays(enrollment.telephone)) || pays0;
+  if (!sel.value) sel.value = "BJ";
   $("authScreen").style.display = "none"; $("app").style.display = "none"; $("enrollmentScreen").style.display = "none";
   $("telGateScreen").style.display = "flex";
   $("telGateTitle").textContent = T("Complète ton profil", "Complete your profile");
   $("telGateText").textContent = T("Ton numéro de téléphone est indispensable : sans lui, ton correcteur et les coordinateurs ne pourront pas te joindre ni t'aider si tu as une difficulté. Enregistre-le pour entrer dans le Parcours.", "Your phone number is required: without it your corrector and the coordinators cannot reach you or help you if you struggle. Save it to enter the Course.");
+  $("telGateLabelPays").textContent = T("Pays", "Country");
   $("telGateLabel").textContent = T("Téléphone", "Phone");
   $("telGateLabelWa").textContent = T("Numéro WhatsApp (s'il est différent)", "WhatsApp number (if different)");
   $("telGateBtn").textContent = T("Enregistrer et continuer", "Save and continue");
   $("telGateOut").textContent = T("Se déconnecter", "Log out");
   $("telGateTel").value = (enrollment && enrollment.telephone) || pr.telephone || ct.telephone || "";
+  const maj = () => {
+    const c = sel.value;
+    $("telGateHint").textContent = aideTel(c, nomDe(c), lang);
+    $("telGateTel").placeholder = exempleTel(c);
+    const r = normaliserTel($("telGateTel").value, c, lang, nomDe(c));
+    $("telGatePreview").textContent = ($("telGateTel").value.trim() && r.ok) ? T("Sera enregistré :", "Will be saved as:") + " " + r.affichage : "";
+    $("telGateErr").textContent = "";
+  };
+  sel.onchange = maj; $("telGateTel").oninput = maj; maj();
   $("telGateOut").onclick = () => window.AbbaSync.logOut();
   $("telGateBtn").onclick = async () => {
-    const v = $("telGateTel").value.trim(), w = $("telGateWa").value.trim(), err = $("telGateErr"); err.textContent = "";
-    if (nb(v) < 8) { err.textContent = T("Numéro de téléphone invalide (au moins 8 chiffres, avec l'indicatif du pays si tu es à l'étranger).", "Invalid phone number (at least 8 digits, with the country code if you are abroad)."); return; }
-    if (w && nb(w) < 8) { err.textContent = T("Numéro WhatsApp invalide.", "Invalid WhatsApp number."); return; }
+    const c = sel.value, err = $("telGateErr"); err.textContent = "";
+    const r = normaliserTel($("telGateTel").value, c, lang, nomDe(c));
+    if (!r.ok) { err.textContent = r.message; return; }
+    const wRaw = $("telGateWa").value.trim(); let w = "";
+    if (wRaw) { const rw = normaliserTel(wRaw, c, lang, nomDe(c)); if (!rw.ok) { err.textContent = T("Numéro WhatsApp : ", "WhatsApp number: ") + rw.message; return; } w = rw.e164; }
     const btn = $("telGateBtn"); btn.disabled = true;
-    try { await window.AbbaSync.savePhone(user.uid, v, w); location.reload(); }
+    try { await window.AbbaSync.savePhone(user.uid, r.e164, w); location.reload(); }
     catch (e) { err.textContent = T("Impossible d'enregistrer pour le moment. Vérifie ta connexion et réessaie.", "Unable to save right now. Check your connection and try again."); btn.disabled = false; }
   };
   return false;
