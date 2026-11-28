@@ -710,6 +710,8 @@ async function setLien(uid, data) {
   await setDoc(doc(db, "liens", uid), { uid, ...data, correcteurEmail: lc(data.correcteurEmail), updatedAt: serverTimestamp() });
 }
 async function deleteLien(uid) { await deleteDoc(doc(db, "liens", uid)); }
+// Le numéro de l'étudiant est copié dans son lien : son correcteur peut le lire pour le prévenir sur WhatsApp
+async function completerTelLien(uid, tel) { await setDoc(doc(db, "liens", uid), { telephone: String(tel || "").trim() }, { merge: true }); }
 async function loadAllLiens() {
   const snap = await getDocs(collection(db, "liens"));
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -917,7 +919,7 @@ window.AbbaSync = {
   watchMyProfilFormation, saveMyProfilFormation,
   getMyEnrollment, requestEnrollment, watchAllEnrollments, reviewEnrollment,
   watchCorrecteurs, addCorrecteur, removeCorrecteur, amICorrecteur,
-  setLien, deleteLien, loadAllLiens, getMyLien, loadMyStudents,
+  setLien, deleteLien, completerTelLien, loadAllLiens, getMyLien, loadMyStudents,
   watchFormationMeta, setAcquis, watchFormationModules, saveModulePart, loadStudentModules, reviewFiche,
   watchSuivis, startSuivi, updateSuivi, loadStudentSuivis,
   watchIndispos, addIndispo, updateIndispo, loadStudentIndispos,

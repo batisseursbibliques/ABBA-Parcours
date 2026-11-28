@@ -655,6 +655,40 @@ function absencesDeSuite(uid) {
   const n = marques.length;
   return n >= 2 && !marques[n - 1].presences[uid].present && !marques[n - 2].presences[uid].present;
 }
+/* ---------- Rappel par WhatsApp (bloc « À surveiller ») ----------
+   Le coordinateur appuie sur le bouton : WhatsApp s'ouvre sur la conversation avec la personne, message déjà écrit. */
+function numWhatsApp(tel) {
+  const t = String(tel || "").trim(), d = t.replace(/\D/g, "");
+  if (!d) return "";
+  if (t.startsWith("+")) return d;
+  if (d.startsWith("00")) return d.slice(2);
+  if (d.startsWith("229") && d.length >= 11) return d;
+  return d.length <= 10 ? "229" + d : d;   // numéro béninois saisi sans l'indicatif
+}
+function prenomDe(nom) {
+  const t = String(nom || "").trim().split(/\s+/).filter(Boolean);
+  const casse = (s) => s === s.toUpperCase() && s !== s.toLowerCase();   // NOM en majuscules
+  return t.find((s) => !casse(s)) || t[0] || "";
+}
+const ALERTES_WA = [
+  [/^sans activité depuis (\d+) jours$/, (m) => `tu n'as rien fait dans l'application depuis ${m[1]} jours`],
+  [/^lecture en retard de (\d+) jours$/, (m) => `ta lecture biblique a ${m[1]} jours de retard`],
+  [/^déclaration faite (\d+) jour\(s\) sur (\d+)$/, (m) => `la déclaration du jour : faite ${m[1]} jour(s) sur ${m[2]}`],
+  [/^« Ma journée » tenue (\d+) jour\(s\) sur (\d+)$/, (m) => `« Ma journée » : tenue ${m[1]} jour(s) sur ${m[2]}`],
+  [/^bloqué sur le module (\d+) depuis plus de 3 semaines$/, (m) => `tu es sur le module ${m[1]} depuis plus de 3 semaines`],
+  [/^questions du module (\d+) ratées (\d+) fois$/, (m) => `les questions du module ${m[1]} te posent problème (${m[2]} essais)`],
+  [/^indisponible depuis (\d+) jours, fin inconnue$/, (m) => `tu es indisponible depuis ${m[1]} jours et nous ne savons pas jusqu'à quand`],
+  [/^absent aux deux dernières séances$/, () => "tu n'étais pas aux deux dernières séances"],
+];
+function lienRappelWhatsApp(r, coordNom) {
+  const num = numWhatsApp(r.telephone);
+  if (!num) return "";
+  const lignes = [];
+  (r.alertes || []).forEach((al) => { for (const [re, fn] of ALERTES_WA) { const m = al.match(re); if (m) { lignes.push("• " + fn(m)); break; } } });
+  if (!lignes.length) return "";   // les autres alertes (fiche en attente de correction, etc.) ne concernent pas la personne
+  const msg = `Bonjour ${prenomDe(r.nom)}, la paix du Seigneur.\nC'est ${coordNom || "ton coordinateur"} du Parcours Bâtisseur. En regardant ton suivi, je remarque ceci :\n${lignes.join("\n")}\n\nY a-t-il une situation particulière, ou une difficulté avec l'application ? Dis-le-nous, on cherchera comment t'aider.`;
+  return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+}
 function alertesDe(r) {
   const a = r.a, out = [];
   if (!a) return out;
@@ -665,7 +699,7 @@ function alertesDe(r) {
   }
   if (a.lecture && a.lecture.retard >= 3) out.push(`lecture en retard de ${a.lecture.retard} jours`);
   const d = joursDepuis(a.lastMs);
-  if (d !== null && d >= 7) out.push(`sans activité depuis ${d} jours`);
+  if (d !== null && d >= 5) out.push(`sans activité depuis ${d} jours`);
   a.modules.forEach(m => {
     if (m.fiche === "submitted" && m.submittedAt && joursDepuis(m.submittedAt) >= 3) out.push(`fiche du module ${m.n} en attente de correction depuis ${joursDepuis(m.submittedAt)} jours`);
   });
@@ -740,7 +774,7 @@ async function renderCoordModules() {
         <td>${a ? `<b>${a.valides}/${a.total}</b><small>${escC(etapeTexte(a))}</small>` : "—"}</td>
         <td>${decl}${jour}</td>
         <td>${presPct}</td>
-        <td class="${d !== null && d >= 7 ? "warn" : ""}">${a ? activiteTexte(a.lastMs) : "—"}</td>`;
+        <td class="${d !== null && d >= 5 ? "warn" : ""}">${a ? activiteTexte(a.lastMs) : "—"}</td>`;
       const det = document.createElement("tr");
       det.className = "coord-detail"; det.style.display = COORD_OPEN.has(r.uid) ? "" : "none";
       det.innerHTML = `<td colspan="5">${detailEleve(r)}</td>`;
@@ -804,7 +838,13 @@ async function renderCoordModules() {
     const avec = actifs.filter(r => r.alertes.length);
     const cA = document.getElementById("coordAlertsCount"); if (cA) cA.textContent = avec.length ? "(" + avec.length + ")" : "";
     alertsBox.innerHTML = avec.length
-      ? avec.map(r => `<p class="small"><strong>${escC(r.nom || r.email)}</strong> — ${r.alertes.map(escC).join(" · ")}</p>`).join("")
+      ? avec.map(r => {
+          const lien = lienRappelWhatsApp(r, prenomDe((CURRENT_PROFILE && CURRENT_PROFILE.prenom) || (CURRENT_USER && CURRENT_USER.displayName) || ""));
+          const bouton = lien
+            ? `<br><a class="btn-secondary" href="${escC(lien)}" target="_blank" rel="noopener" style="display:inline-block;margin:6px 0 4px;padding:6px 12px;font-size:13px;text-decoration:none;">💬 Écrire sur WhatsApp</a>`
+            : (r.telephone ? "" : `<br><span class="settings-hint">Pas de numéro enregistré</span>`);
+          return `<p class="small"><strong>${escC(r.nom || r.email)}</strong> — ${r.alertes.map(escC).join(" · ")}${bouton}</p>`;
+        }).join("")
       : `<p class="settings-hint">Rien à signaler pour l'instant ✓</p>`;
     renderCoordProfils(rows);
   } catch (err) {
@@ -2305,7 +2345,7 @@ window.accValider = async (seulement) => {
     const cur = ACC.lien ? ACC.lien.correcteurEmail : "";
     if (plan.corr && plan.corr !== cur) {
       const k = ACC.correcteurs.find((x) => x.email === plan.corr);
-      await etape(`Correcteur : ${k ? k.nom || k.email : plan.corr}`, () => S.setLien(u, { nom: accNom(e), email: e.email, correcteurEmail: plan.corr, correcteurNom: k ? k.nom || k.email : plan.corr }));
+      await etape(`Correcteur : ${k ? k.nom || k.email : plan.corr}`, () => S.setLien(u, { nom: accNom(e), email: e.email, telephone: (e.telephone || "").trim(), correcteurEmail: plan.corr, correcteurNom: k ? k.nom || k.email : plan.corr }));
     } else if (!plan.corr && cur) await etape("Correcteur retiré", () => S.deleteLien(u));
   }
   if (plan.binome) {

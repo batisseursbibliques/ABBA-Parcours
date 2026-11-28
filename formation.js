@@ -1,4 +1,6 @@
 import { estNatif, lireNatif, pauseNatif } from "./voixNative.js";
+import { reprogrammer as reprogrammerExo, annuler as annulerExo, notifierMaintenant } from "./rappelsExo.js";
+import { numWhatsApp, prenomDe, lienWhatsApp } from "./whatsapp.js";
 /* ============================================================
    FORMATION EN AUTONOMIE — Parcours Bâtisseur
    Lecture du manuel → questions → exercices → fiche → validation
@@ -86,7 +88,7 @@ async function start(user) {
   S().amICorrecteur(user.email).then((v) => { st.isCorrecteur = !!v; render(); }).catch(() => {});
   S().getMyLien(user.uid).then((l) => { st.lien = l; render(); }).catch(() => {});
   unsubs.push(S().watchFormationMeta(user.uid, (m) => { st.meta = m || {}; st.loaded.meta = true; afterProgress(); render(); }));
-  unsubs.push(S().watchFormationModules(user.uid, (p) => { st.prog = p || {}; st.loaded.prog = true; afterProgress(); render(); }));
+  unsubs.push(S().watchFormationModules(user.uid, (p) => { st.prog = p || {}; st.loaded.prog = true; afterProgress(); verifierCorrections(); render(); }));
   S().findMyBinome(user.uid).then((pair) => {
     if (!pair) return;
     st.binome.pair = pair;
@@ -535,7 +537,7 @@ function render() {
   else if (st.view.mod === "autoeval") h += renderAutoeval();
   else if (st.view.mod === "charte") h += renderCharte();
   else if (st.view.mod) h += renderModuleView();
-  else h += renderModuleList();
+  else h += renderNotices() + renderModuleList();
   if (st.isCorrecteur || can("corrections")) h += renderCorrCard();
   if (can("corrections")) h += renderAdminCard();
   if (can("suivi")) h += renderLibreCard();
@@ -911,6 +913,7 @@ async function onClick(e) {
     if (act === "avis-save") return envoyerAvis(b.dataset.m);
     if (act === "ech-send") return envoyerEchange(b.dataset.m);
     if (act === "ech-reply") return repondreEchange(b.dataset.u, b.dataset.m);
+    if (act === "notice-ok") return noticeOk(b.dataset.m);
     if (act === "fiche-save") return saveFiche(false);
     if (act === "fiche-send") return saveFiche(true);
     if (act === "corr-toggle") { st.corr.open = !st.corr.open; if (st.corr.open) st.corr.rows = null; render(); return; }
@@ -970,6 +973,8 @@ async function saveFiche(send) {
   const mid = st.view.mod, c = st.content[mid], p = st.prog[mid] || {};
   const vals = scopeValues("fiche", p.ficheData);
   if (send) {
+    const etapes = stepStatus(c, p);
+    if (!(etapes.lecture && etapes.qcm && etapes.exercices)) { st.msg = "Pour envoyer ta fiche : termine la lecture, réussis les questions (avec le score demandé) et complète les exercices."; await S().saveModulePart(st.user.uid, mid, { ficheData: vals }); render(); return; }
     const manque = rythmeManque(c, mid);
     if (manque.length) { st.msg = "Tes exercices de pratique doivent encore avancer avant l’envoi : " + manque.map(rythmeLigne).join(" ; "); await S().saveModulePart(st.user.uid, mid, { ficheData: vals }); render(); return; }
     if (!fieldsComplete(c.fiche.champs, vals)) { st.msg = "Complète tous les champs de la fiche avant de l'envoyer."; await S().saveModulePart(st.user.uid, mid, { ficheData: vals }); render(); return; }
@@ -1329,9 +1334,30 @@ function tasksToday() {
   });
   return out;
 }
+/* ---------- Rappels des exercices (matin + soir) : notifications sur le téléphone, application Android ----------
+   Reprogrammés quand les suivis changent (ouverture, case cochée, changement de jour). Voir rappelsExo.js. */
+let _exoTimer = null, _exoSig = "";
+function planifierRappelsExo() {
+  if (_exoTimer || !st.user || !estNatif()) return;
+  _exoTimer = setTimeout(async () => {
+    _exoTimer = null;
+    try {
+      if (!st.user) return;
+      const cles = Object.keys(st.suivis || {});
+      if (!cles.length) return;   // suivis pas encore chargés : on ne touche à rien
+      const inactif = parcoursTermine() || isBlocked();
+      const sig = todayStr() + "|" + (inactif ? "off" : JSON.stringify(Object.entries(st.suivis).map(([k, s]) => [k, s.start, s.jours, s.pas, s.done, s.titre, s.labels]))) + "|" + (localStorage.getItem("abba_rappels_exo") || "");
+      if (sig === _exoSig) return;
+      if (inactif) await annulerExo();
+      else await reprogrammerExo(st.suivis, { permKeys: [DECL_KEY, JOUR_KEY], lang: window.I18N && window.I18N.lang === "en" ? "en" : "fr" });
+      _exoSig = sig;
+    } catch (e) { console.error("rappels exercices:", e); }
+  }, 1500);
+}
 function renderTasks() {
   const box = $("dashTasks");
   if (!box) return;
+  planifierRappelsExo();
   const tasks = st.user ? tasksToday() : [];
   if (!tasks.length) { box.innerHTML = ""; box.style.display = "none"; return; }
   box.style.display = "";
@@ -1758,7 +1784,7 @@ async function loadCorrections() {
       } catch (e) {}
       Object.keys(mods).forEach((mid) => {
         const d = mods[mid];
-        if (["submitted", "validated", "returned"].includes(d.ficheStatus)) rows.push({ uid: l.uid || l.id, nom: l.nom || l.email || "", mid, doc: d, suivis: sv, mine, libre: !!metaEleve.rythmeLibre, correcteurNom: l.correcteurNom || l.correcteurEmail || "" });
+        if (["submitted", "validated", "returned"].includes(d.ficheStatus)) rows.push({ uid: l.uid || l.id, nom: l.nom || l.email || "", tel: l.telephone || "", mid, doc: d, suivis: sv, mine, libre: !!metaEleve.rythmeLibre, correcteurNom: l.correcteurNom || l.correcteurEmail || "" });
       });
     }
     rows.sort((a, b) => (toMs(a.doc.submittedAt) || Infinity) - (toMs(b.doc.submittedAt) || Infinity));   // les fiches qui attendent depuis le plus longtemps d'abord
@@ -1844,6 +1870,86 @@ async function reviewFromUi(b) {
   st.msg = status === "validated" ? "Fiche validée." : "Fiche renvoyée.";
   st.corr.rows = null;
   render();
+  proposerWhatsApp(r, status);
+}
+
+/* ---------- Prévenir l'étudiant sur WhatsApp après la correction ---------- */
+function messageCorrection(r, status) {
+  const i = MODULES.findIndex((m) => m.id === r.mid), m = MODULES[i], suiv = MODULES[i + 1];
+  const prenom = prenomDe(r.nom), coord = prenomDe((st.user && st.user.displayName) || "") || "ton correcteur";
+  const entete = `Bonjour ${prenom}, la paix du Seigneur.\nC'est ${coord} du Parcours Bâtisseur.`;
+  const mod = m ? `module ${modNum(m)} (${m.titre})` : "module";
+  if (status === "returned") return `${entete} J'ai relu ta fiche du ${mod} : il y a quelques points à reprendre.\nOuvre l'application pour lire ma remarque, puis renvoie ta fiche quand c'est fait.`;
+  let fin = "";
+  if (suiv && suiv.ready) fin = `\nTu peux maintenant passer au module ${modNum(suiv)} : ${suiv.titre}.`;
+  else if (suiv) fin = "\nLe module suivant n'est pas encore disponible : nous te prévenons dès qu'il l'est.";
+  else fin = "\nTu as terminé tous les modules du Parcours. Félicitations !";
+  return `${entete} Ta fiche du ${mod} a été corrigée et validée.${fin}`;
+}
+function proposerWhatsApp(r, status) {
+  const num = numWhatsApp(r.tel);
+  if (!num) { st.msg = (status === "validated" ? "Fiche validée." : "Fiche renvoyée.") + " Pas de numéro WhatsApp enregistré pour cet étudiant : prévenez-le autrement."; render(); return; }
+  const ancien = document.getElementById("waProposition"); if (ancien) ancien.remove();
+  const prenom = prenomDe(r.nom), lien = lienWhatsApp(num, messageCorrection(r, status));
+  const ov = document.createElement("div");
+  ov.id = "waProposition";
+  ov.style.cssText = "position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;";
+  ov.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;"><p class="eyebrow" style="margin-top:0;">${status === "validated" ? "Fiche validée ✓" : "Fiche renvoyée"}</p>
+    <p style="margin:6px 0 14px;"><strong>Prévenir ${esc(prenom)} sur WhatsApp ?</strong><br><span class="small">Le message est déjà écrit : il ne reste qu'à l'envoyer.</span></p>
+    <a class="btn-primary full" id="waOui" href="${esc(lien)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;">💬 Oui, ouvrir WhatsApp</a>
+    <button class="btn-secondary full" id="waNon" type="button" style="margin-top:8px;">Non</button></div>`;
+  document.body.appendChild(ov);
+  const fermer = () => { if (ov.parentNode) ov.remove(); };
+  ov.querySelector("#waNon").addEventListener("click", fermer);
+  ov.querySelector("#waOui").addEventListener("click", () => setTimeout(fermer, 400));
+}
+
+/* ---------- Côté étudiant : « ta fiche a été corrigée » ----------
+   Au chargement et à chaque changement : si une fiche vient d'être validée ou renvoyée, un bandeau l'annonce
+   (et une notification sur le téléphone si l'application est ouverte en arrière-plan). */
+const vuesCle = () => "abba_fiches_vues_" + (st.user ? st.user.uid : "");
+function signatureFiche(p) { return p && (p.ficheStatus === "validated" || p.ficheStatus === "returned") ? p.ficheStatus + "|" + toMs(p.validatedAt) : ""; }
+function verifierCorrections() {
+  try {
+    if (!st.user || !st.loaded.prog) return;
+    let vues = null; try { vues = JSON.parse(localStorage.getItem(vuesCle()) || "null"); } catch (e) {}
+    const maintenant = {};
+    MODULES.forEach((m) => { const s = signatureFiche(st.prog[m.id]); if (s) maintenant[m.id] = s; });
+    if (vues === null) { localStorage.setItem(vuesCle(), JSON.stringify(maintenant)); st.notices = []; return; }   // première ouverture : état actuel pris comme référence
+    const avant = (st.notices || []).join(",");
+    st.notices = Object.keys(maintenant).filter((mid) => vues[mid] !== maintenant[mid]);
+    if (st.notices.join(",") !== avant && st.notices.length && document.visibilityState === "hidden") {
+      const mid = st.notices[st.notices.length - 1], m = MODULES.find((x) => x.id === mid);
+      notifierMaintenant(4351, TT("Ta fiche a été corrigée", "Your worksheet has been reviewed"), m ? modTitle(m) : "");
+    }
+  } catch (e) { /* sans importance */ }
+}
+function renderNotices() {
+  if (!(st.notices || []).length) return "";
+  return st.notices.map((mid) => {
+    const i = MODULES.findIndex((m) => m.id === mid), m = MODULES[i]; if (!m) return "";
+    const p = st.prog[mid] || {}, suiv = MODULES[i + 1];
+    let h;
+    if (p.ficheStatus === "returned") h = `↩️ ${TT("Ta fiche du module", "Your worksheet for module")} ${esc(modNum(m))} (${esc(m.titre)}) ${TT("a été relue : quelques points sont à reprendre. Lis la remarque de ton correcteur, puis renvoie-la.", "has been reviewed: a few points need to be redone. Read your corrector's remark, then send it again.")}`;
+    else {
+      h = `✅ ${TT("Ta fiche du module", "Your worksheet for module")} ${esc(modNum(m))} (${esc(m.titre)}) ${TT("a été corrigée et validée.", "has been reviewed and approved.")}`;
+      const sIdx = i + 1;
+      if (!suiv) h += " " + TT("Tu as terminé tous les modules du Parcours. Félicitations !", "You have completed every module of the Parcours. Congratulations!");
+      else if (!suiv.ready) h += " " + TT("Le module suivant n'est pas encore disponible.", "The next module is not available yet.");
+      else if (isUnlocked(sIdx) && payOk(suiv.id)) h += " " + TT(`Le module ${modNum(suiv)} est ouvert : tu peux commencer.`, `Module ${modNum(suiv)} is now open: you can start.`);
+      else if (!payOk(suiv.id)) h += " " + TT(`Le module ${modNum(suiv)} s'ouvrira après ton versement.`, `Module ${modNum(suiv)} will open after your payment.`);
+    }
+    return `<div class="card" style="border-left:4px solid var(--gold,#e8b93c);"><p style="margin:0 0 8px;">${h}</p><button class="btn-secondary" data-act="notice-ok" data-m="${esc(mid)}">OK</button></div>`;
+  }).join("");
+}
+function noticeOk(mid) {
+  try {
+    let vues = {}; try { vues = JSON.parse(localStorage.getItem(vuesCle()) || "{}") || {}; } catch (e) {}
+    vues[mid] = signatureFiche(st.prog[mid]);
+    localStorage.setItem(vuesCle(), JSON.stringify(vues));
+  } catch (e) {}
+  st.notices = (st.notices || []).filter((x) => x !== mid);
+  render();
 }
 
 /* ---------- Coordinateur : correcteurs, liens, modules acquis ---------- */
@@ -1852,6 +1958,10 @@ async function loadAdmin() {
     const [liens, sums] = await Promise.all([S().loadAllLiens(), S().loadAllSummariesValidees()]);
     st.adm.liens = liens;
     st.adm.students = sums.filter((s) => s.email).sort((a, b) => (a.nom || "").localeCompare(b.nom || ""));
+    try {   // les liens déjà existants reçoivent le numéro de l'étudiant (lisible ensuite par son correcteur)
+      const tels = {}; st.adm.students.forEach((s) => { if (s.telephone) tels[s.uid] = s.telephone; });
+      await Promise.all(liens.filter((l) => !l.telephone && tels[l.uid || l.id]).map((l) => S().completerTelLien(l.uid || l.id, tels[l.uid || l.id]).then(() => { l.telephone = tels[l.uid || l.id]; }).catch(() => {})));
+    } catch (e) { /* sans importance */ }
     const metas = {};
     await Promise.all(st.adm.students.map(async (s) => {
       metas[s.uid] = await new Promise((res) => { const u = S().watchFormationMeta(s.uid, (m) => { u(); res(m); }); });
@@ -1962,7 +2072,7 @@ async function admSetLien(uid) {
   const s = st.adm.students.find((x) => x.uid === uid);
   if (!email) { await S().deleteLien(uid); st.adm.liens = st.adm.liens.filter((l) => (l.uid || l.id) !== uid); st.msg = "Lien supprimé."; render(); return; }
   const c = st.adm.correcteurs.find((x) => x.email === email);
-  const data = { nom: s.nom || s.email, email: s.email, correcteurEmail: email, correcteurNom: c ? c.nom || c.email : email };
+  const data = { nom: s.nom || s.email, email: s.email, telephone: (s.telephone || "").trim(), correcteurEmail: email, correcteurNom: c ? c.nom || c.email : email };
   await S().setLien(uid, data);
   st.adm.liens = st.adm.liens.filter((l) => (l.uid || l.id) !== uid).concat([{ uid, ...data }]);
   st.msg = "Lien enregistré.";
