@@ -704,23 +704,23 @@ function rythmeExercices(c, mid, suivis) {
   return out;
 }
 const rythmeLibre = () => !!(st.meta && st.meta.rythmeLibre);
-const rythmeManque = (c, mid) => rythmeExercices(c, mid, st.suivis).filter((x) => (rythmeLibre() ? !x.demarre : x.faits < x.requis));   // en rythme libre : pas de minimum de jours, mais l'exercice doit être commencé
+const rythmeManque = (c, mid, suivis = st.suivis, libre = rythmeLibre()) => rythmeExercices(c, mid, suivis).filter((x) => (libre ? !x.demarre : x.faits < x.requis));   // en rythme libre : pas de minimum de jours, mais l'exercice doit être commencé
 const rythmeUnite = (x, n) => (x.pas > 1 ? "semaine" : "jour") + (n > 1 ? "s" : "");
-const rythmeLigne = (x) => (!x.demarre
-  ? `« ${x.label} » : pas encore commencé (ouvre l'exercice et appuie sur « Commencer aujourd'hui »)` + (rythmeLibre() ? "" : ` — il faut ${x.requis} ${rythmeUnite(x, x.requis)} au minimum`)
+const rythmeLigne = (x, libre = rythmeLibre(), neutre = false) => (!x.demarre
+  ? `« ${x.label} » : pas encore commencé` + (neutre ? "" : " (ouvre l'exercice et appuie sur « Commencer aujourd'hui »)") + (libre ? "" : ` — il faut ${x.requis} ${rythmeUnite(x, x.requis)} au minimum`)
   : `« ${x.label} » : ${rythmeUnite(x, 2)} faits ${x.faits} sur ${x.requis} requis` + (x.faits < x.requis ? ` (encore ${x.requis - x.faits} ${rythmeUnite(x, x.requis - x.faits)})` : " ✓"));
 
 /* Tout ce qui empêche encore l'envoi de la fiche, en phrases précises (affiché sous le bouton et rappelé si on tente d'envoyer). */
-function fichePrerequis(c, p, ss, mid) {
+function fichePrerequis(c, p, ss, mid, suivis = st.suivis, libre = rythmeLibre(), pourCorrecteur = false) {
   const out = [];
   const nL = (c.lecons || []).length, lus = Math.min((p.lu || []).length, nL), seuil = c.seuil || 70;
   if (!ss.lecture) out.push(`Lecture : ${lus} leçon(s) lue(s) sur ${nL}, il reste à terminer la lecture.`);
-  if (!ss.qcm) out.push(p.qcm ? `Questions : ${p.qcm.pct} % obtenus, il faut au moins ${seuil} % (tu peux recommencer).` : `Questions : pas encore passées, il faut au moins ${seuil} %.`);
+  if (!ss.qcm) out.push(p.qcm ? `Questions : ${p.qcm.pct} % obtenus, il faut au moins ${seuil} %${pourCorrecteur ? "." : " (tu peux recommencer)."}` : `Questions : pas encore passées, il faut au moins ${seuil} %.`);
   if (!ss.exercices) {
     const reste = (c.exercices || []).filter((e) => !e.facultatif && !fieldsComplete(e.champs, (p.exercices || {})[e.id], c.id + "_" + e.id)).map((e) => `« ${e.titre} »`);
     out.push(`Exercices à compléter : ${reste.join(", ") || "il en reste"}.`);
   }
-  rythmeManque(c, mid).forEach((x) => out.push("Pratique sur plusieurs jours : " + rythmeLigne(x)));
+  rythmeManque(c, mid, suivis, libre).forEach((x) => out.push("Pratique sur plusieurs jours : " + rythmeLigne(x, libre, pourCorrecteur)));
   return out;
 }
 
@@ -1814,6 +1814,15 @@ function renderCorrRow(r, i) {
   const c = st.content[r.mid];
   const m = MODULES.find((x) => x.id === r.mid);
   let h = `<div class="fm-ex"><p class="eyebrow">${esc(r.nom)} — ${esc(modTitle(m))} <button type="button" class="btn-small" data-fiche="${esc(r.uid)}" data-nom="${esc(r.nom)}">📍 Fiche</button></p>`;
+  if (c && !c.error && r.doc.ficheStatus === "submitted") {   // signal : fiche envoyée alors que des conditions ne sont pas réunies
+    const alertes = fichePrerequis(c, r.doc, stepStatus(c, r.doc), r.mid, r.suivis, r.libre, true);
+    const qa0 = (r.doc.qcm || {}).answers;
+    if (r.doc.qcm && Array.isArray(qa0) && (c.qcm || []).length) {
+      const pctR = Math.round((qa0.filter((a, k) => a === (c.qcm[k] || {}).b).length / c.qcm.length) * 100);
+      if (pctR !== r.doc.qcm.pct) alertes.push(`Questions : le score enregistré (${r.doc.qcm.pct} %) ne correspond pas aux réponses données (${pctR} %).`);
+    }
+    if (alertes.length) h += `<div class="fm-return"><strong>⚠ À regarder avant de corriger :</strong><ul>${alertes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p class="small">Cette fiche a été envoyée alors que ces points ne sont pas en règle. Tu peux la renvoyer avec un mot pour que l'étudiant les complète.</p></div>`;
+  }
   if (r.doc.qcm) h += `<p class="small">Questions : <strong>${r.doc.qcm.pct} %</strong> (${r.doc.qcm.score}/${r.doc.qcm.total})</p>`;
   if (!c || c.error) h += '<p class="small">Chargement du contenu…</p>';
   else {
@@ -1831,7 +1840,7 @@ function renderCorrRow(r, i) {
     });
     const prat = rythmeExercices(c, r.mid, r.suivis);
     if (prat.length && r.libre) h += `<p class="small">🔓 <strong>Parcours libre :</strong> aucun minimum demandé sur les exercices de plusieurs jours (décision de la coordination).</p>`;
-    else if (prat.length) h += `<p class="small"><strong>Pratique (minimum demandé : la moitié) :</strong><br>${prat.map((x) => esc(rythmeLigne(x))).join("<br>")}</p>`;
+    else if (prat.length) h += `<p class="small"><strong>Pratique (minimum demandé : la moitié) :</strong><br>${prat.map((x) => esc(rythmeLigne(x, false, true))).join("<br>")}</p>`;
     Object.values(r.suivis || {}).filter((s) => s.mid === r.mid).forEach((s) => {
       const tot = s.jours * (s.labels || [1]).length, nd = Object.values(s.done || {}).reduce((a, x) => a + x.length, 0);
       h += `<p class="small"><strong>Suivi « ${esc(s.titre)} » :</strong> ${nd}/${tot} faits (commencé le ${fmtDate(s.start, 1)})</p>`;
