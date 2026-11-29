@@ -669,7 +669,7 @@ function renderExercices(c, p, readonly) {
   // Phrase d'origine conservée telle quelle (elle est traduite par lang/en.json) ; l'exercice facultatif est annoncé à part
   let h = `<p class="settings-hint">${nOk}/${oblig.length} exercices faits. Ouvre un exercice pour le faire, puis touche « Enregistrer ». Tu peux revenir compléter les autres plus tard.</p>${nbFac ? `<p class="settings-hint">${nbFac === 1 ? "+ 1 exercice facultatif" : "+ " + nbFac + " exercices facultatifs"}</p>` : ""}`;
   const pratique = rythmeLibre() ? [] : rythmeExercices(c, st.view.mod, st.suivis);
-  if (pratique.length) h += `<p class="settings-hint"><strong>À prévoir :</strong> pour envoyer ta fiche, tes exercices de pratique doivent avoir avancé de moitié au moins. Commence-les dès maintenant pour ne pas perdre de temps :<br>${pratique.map((x) => esc(rythmeLigne(x))).join("<br>")}</p>`;
+  if (pratique.length) h += `<p class="settings-hint"><strong>À prévoir :</strong> pour envoyer ta fiche, ${rythmeLibre() ? "tes exercices de pratique doivent au moins être commencés" : "tes exercices de pratique doivent avoir avancé de moitié au moins"}. Commence-les dès maintenant pour ne pas perdre de temps :<br>${pratique.map((x) => esc(rythmeLigne(x))).join("<br>")}</p>`;
   (c.exercices || []).forEach((ex, exIdx) => {
     const saved = (p.exercices || {})[ex.id] || {};
     const state = exerciseState(c, ex, p);
@@ -699,14 +699,30 @@ function rythmeExercices(c, mid, suivis) {
     if (jours * pas < 7) return;
     const sv = (suivis || {})[suiviKey(mid, ex.id, f.id)];
     const faits = sv ? Object.values(sv.done || {}).filter((a) => (Array.isArray(a) ? a.length > 0 : !!a)).length : 0;
-    out.push({ label: f.label || ex.titre || "", jours, pas, faits, requis: Math.ceil(jours * RYTHME_PART) });
+    out.push({ label: f.label || ex.titre || "", jours, pas, faits, requis: Math.ceil(jours * RYTHME_PART), demarre: !!sv });
   }));
   return out;
 }
 const rythmeLibre = () => !!(st.meta && st.meta.rythmeLibre);
-const rythmeManque = (c, mid) => (rythmeLibre() ? [] : rythmeExercices(c, mid, st.suivis).filter((x) => x.faits < x.requis));
+const rythmeManque = (c, mid) => rythmeExercices(c, mid, st.suivis).filter((x) => (rythmeLibre() ? !x.demarre : x.faits < x.requis));   // en rythme libre : pas de minimum de jours, mais l'exercice doit être commencé
 const rythmeUnite = (x, n) => (x.pas > 1 ? "semaine" : "jour") + (n > 1 ? "s" : "");
-const rythmeLigne = (x) => `« ${x.label} » : ${rythmeUnite(x, 2)} faits ${x.faits} sur ${x.requis} requis` + (x.faits < x.requis ? ` (encore ${x.requis - x.faits} ${rythmeUnite(x, x.requis - x.faits)})` : " ✓");
+const rythmeLigne = (x) => (!x.demarre
+  ? `« ${x.label} » : pas encore commencé (ouvre l'exercice et appuie sur « Commencer aujourd'hui »)` + (rythmeLibre() ? "" : ` — il faut ${x.requis} ${rythmeUnite(x, x.requis)} au minimum`)
+  : `« ${x.label} » : ${rythmeUnite(x, 2)} faits ${x.faits} sur ${x.requis} requis` + (x.faits < x.requis ? ` (encore ${x.requis - x.faits} ${rythmeUnite(x, x.requis - x.faits)})` : " ✓"));
+
+/* Tout ce qui empêche encore l'envoi de la fiche, en phrases précises (affiché sous le bouton et rappelé si on tente d'envoyer). */
+function fichePrerequis(c, p, ss, mid) {
+  const out = [];
+  const nL = (c.lecons || []).length, lus = Math.min((p.lu || []).length, nL), seuil = c.seuil || 70;
+  if (!ss.lecture) out.push(`Lecture : ${lus} leçon(s) lue(s) sur ${nL}, il reste à terminer la lecture.`);
+  if (!ss.qcm) out.push(p.qcm ? `Questions : ${p.qcm.pct} % obtenus, il faut au moins ${seuil} % (tu peux recommencer).` : `Questions : pas encore passées, il faut au moins ${seuil} %.`);
+  if (!ss.exercices) {
+    const reste = (c.exercices || []).filter((e) => !e.facultatif && !fieldsComplete(e.champs, (p.exercices || {})[e.id], c.id + "_" + e.id)).map((e) => `« ${e.titre} »`);
+    out.push(`Exercices à compléter : ${reste.join(", ") || "il en reste"}.`);
+  }
+  rythmeManque(c, mid).forEach((x) => out.push("Pratique sur plusieurs jours : " + rythmeLigne(x)));
+  return out;
+}
 
 function renderFiche(c, p, ss) {
   const f = c.fiche, status = p.ficheStatus || "draft";
@@ -719,10 +735,10 @@ function renderFiche(c, p, ss) {
   if (!readonly) {
     h += '<button class="btn-secondary" data-act="fiche-save">Enregistrer le brouillon</button>';
     const manque = rythmeManque(c, st.view.mod);
-    const prereq = ss.lecture && ss.qcm && ss.exercices && manque.length === 0;
+    const reste = fichePrerequis(c, p, ss, st.view.mod);
+    const prereq = reste.length === 0;
     h += `<button class="btn-primary full" data-act="fiche-send" ${prereq ? "" : "disabled"}>Envoyer à mon correcteur</button>`;
-    if (!(ss.lecture && ss.qcm && ss.exercices)) h += '<p class="settings-hint">Pour envoyer : termine la lecture, réussis les questions et complète les exercices.</p>';
-    if (manque.length) h += `<div class="fm-return"><strong>Tes exercices de pratique doivent avancer avant l’envoi.</strong><ul>${manque.map((x) => `<li>${esc(rythmeLigne(x))}</li>`).join("")}</ul><p class="small">La transformation se construit dans la durée : fais-les chaque jour. Si ta situation est particulière, parle à ta coordination.</p></div>`;
+    if (reste.length) h += `<div class="fm-return"><strong>Avant d'envoyer ta fiche, il reste à faire :</strong><ul>${reste.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${manque.length ? '<p class="small">La transformation se construit dans la durée : ces exercices se font chaque jour. Si ta situation est particulière, parle à ta coordination.</p>' : ""}</div>`;
   }
   if (isComplete(st.view.mod)) h += `<p style="margin-top:14px;"><button class="btn-secondary" data-act="att-module" data-m="${esc(st.view.mod)}">🎓 Télécharger mon attestation de module (PDF)</button></p>`;
   if (isComplete(st.view.mod)) h += renderAvis(st.view.mod);
@@ -974,9 +990,8 @@ async function saveFiche(send) {
   const vals = scopeValues("fiche", p.ficheData);
   if (send) {
     const etapes = stepStatus(c, p);
-    if (!(etapes.lecture && etapes.qcm && etapes.exercices)) { st.msg = "Pour envoyer ta fiche : termine la lecture, réussis les questions (avec le score demandé) et complète les exercices."; await S().saveModulePart(st.user.uid, mid, { ficheData: vals }); render(); return; }
-    const manque = rythmeManque(c, mid);
-    if (manque.length) { st.msg = "Tes exercices de pratique doivent encore avancer avant l’envoi : " + manque.map(rythmeLigne).join(" ; "); await S().saveModulePart(st.user.uid, mid, { ficheData: vals }); render(); return; }
+    const reste = fichePrerequis(c, p, etapes, mid);
+    if (reste.length) { st.msg = "Avant d'envoyer ta fiche, il reste : " + reste.join(" "); await S().saveModulePart(st.user.uid, mid, { ficheData: vals }); render(); return; }
     if (!fieldsComplete(c.fiche.champs, vals)) { st.msg = "Complète tous les champs de la fiche avant de l'envoyer."; await S().saveModulePart(st.user.uid, mid, { ficheData: vals }); render(); return; }
     if (!st.lien) { st.msg = "Aucun correcteur ne t'est encore attribué. Contacte la coordination."; await S().saveModulePart(st.user.uid, mid, { ficheData: vals }); render(); return; }
     await S().saveModulePart(st.user.uid, mid, { ficheData: vals, ficheStatus: "submitted", submittedAt: new Date().toISOString() });
@@ -2208,6 +2223,7 @@ async function coordAnalyse(uid) {
         exOk, exTot, fiche: p.ficheStatus || "",
         submittedAt: toMs(p.submittedAt), validatedAt: toMs(p.validatedAt),
         started: !!((p.lu && p.lu.length) || p.qcm || p.exercices || p.ficheStatus),
+        lastMs: Math.max(toMs(p.updatedAt), toMs(p.submittedAt), toMs(p.qcm && p.qcm.at)),
       };
     });
   } finally { st.suivis = keep; }
@@ -2224,7 +2240,7 @@ async function coordAnalyse(uid) {
     const upTo = Math.min(per, sv.jours); let rates = 0, faits = 0;
     for (let d = 1; d <= upTo; d++) { if ((done[String(d)] || []).length >= n) faits++; else if (d < per) rates++; }
     if (faits >= sv.jours) return;
-    enCours.push({ titre: sv.titre || key, jour: upTo, jours: sv.jours, rates });
+    enCours.push({ titre: sv.titre || key, jour: upTo, jours: sv.jours, rates, pas });
   });
   return {
     modules: rows, current: cur, valides: rows.filter((r) => r.complete).length, total: rows.length,

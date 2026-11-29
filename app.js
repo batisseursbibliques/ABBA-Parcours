@@ -673,30 +673,39 @@ function prenomDe(nom) {
   const casse = (s) => s === s.toUpperCase() && s !== s.toLowerCase();   // NOM en majuscules
   return t.find((s) => !casse(s)) || t[0] || "";
 }
+/* Chaque alerte → [motif, thème, phrase adressée à la personne]. Les phrases sont regroupées par thème dans le message. */
 const ALERTES_WA = [
-  [/^pas encore démarré, accès validé depuis (\d+) jour\(s\)$/, (m) => `ton accès au Parcours est validé depuis ${m[1] === "1" ? "1 jour" : m[1] + " jours"} et tu n'as pas encore commencé`],
-  [/^sans activité depuis (\d+) jours$/, (m) => `tu n'as rien fait dans l'application depuis ${m[1]} jours`],
-  [/^lecture en retard de (\d+) jours$/, (m) => `ta lecture biblique a ${m[1]} jours de retard`],
-  [/^déclaration faite (\d+) jour\(s\) sur (\d+)$/, (m) => `la déclaration du jour : faite ${m[1]} jour(s) sur ${m[2]}`],
-  [/^« Ma journée » tenue (\d+) jour\(s\) sur (\d+)$/, (m) => `« Ma journée » : tenue ${m[1]} jour(s) sur ${m[2]}`],
-  [/^bloqué sur le module (\d+) depuis plus de 3 semaines$/, (m) => `tu es sur le module ${m[1]} depuis plus de 3 semaines`],
-  [/^questions du module (\d+) ratées (\d+) fois$/, (m) => `les questions du module ${m[1]} te posent problème (${m[2]} essais)`],
-  [/^indisponible depuis (\d+) jours, fin inconnue$/, (m) => `tu es indisponible depuis ${m[1]} jours et nous ne savons pas jusqu'à quand`],
-  [/^absent aux deux dernières séances$/, () => "tu n'étais pas aux deux dernières séances"],
+  [/^pas encore démarré, accès validé depuis (\d+) jour\(s\)$/, "Parcours", (m) => `ton accès au Parcours est validé depuis ${m[1] === "1" ? "1 jour" : m[1] + " jours"} et tu n'as pas encore commencé`],
+  [/^sans activité depuis (\d+) jours$/, "Parcours", (m) => `tu n'as rien fait dans l'application depuis ${m[1]} jours`],
+  [/^aucun module commencé, accès validé depuis (\d+) jour\(s\)$/, "Parcours", (m) => `aucun module n'est encore commencé (accès validé depuis ${m[1]} jours)`],
+  [/^calé sur le module (\d+) depuis (\d+) jours$/, "Parcours", (m) => `tu es sur le module ${m[1]} depuis ${m[2]} jours sans progrès`],
+  [/^questions du module (\d+) ratées (\d+) fois$/, "Parcours", (m) => `les questions du module ${m[1]} te posent problème (${m[2]} essais)`],
+  [/^indisponible depuis (\d+) jours, fin inconnue$/, "Parcours", (m) => `tu es indisponible depuis ${m[1]} jours et nous ne savons pas jusqu'à quand`],
+  [/^absent aux deux dernières séances$/, "Parcours", () => "tu n'étais pas aux deux dernières séances"],
+  [/^lecture biblique pas démarrée, accès validé depuis (\d+) jour\(s\)$/, "Lecture biblique", () => "tu n'as pas encore démarré ta lecture biblique"],
+  [/^lecture en retard de (\d+) jours$/, "Lecture biblique", (m) => `ta lecture biblique a ${m[1]} jours de retard`],
+  [/^exercice « (.+) » : (\d+) (jour|semaine)\(s\) raté\(s\) \((?:jour|semaine) (\d+)\/(\d+)\)$/, "Exercices sur plusieurs jours", (m) => `« ${m[1]} » : ${m[2]} ${m[3]}${m[2] === "1" ? "" : "s"} manqué${m[2] === "1" ? "" : "s"} (tu en es au ${m[3]} ${m[4]} sur ${m[5]})`],
+  [/^déclaration faite (\d+) jour\(s\) sur (\d+)$/, "Déclaration et journée", (m) => `la déclaration du jour : faite ${m[1]} jour(s) sur ${m[2]}`],
+  [/^« Ma journée » tenue (\d+) jour\(s\) sur (\d+)$/, "Déclaration et journée", (m) => `« Ma journée » : tenue ${m[1]} jour(s) sur ${m[2]}`],
 ];
+const THEMES_WA = ["Parcours", "Lecture biblique", "Exercices sur plusieurs jours", "Déclaration et journée"];
 function lienRappelWhatsApp(r, coordNom) {
   const num = numWhatsApp(r.telephone);
   if (!num) return "";
-  const lignes = [];
-  (r.alertes || []).forEach((al) => { for (const [re, fn] of ALERTES_WA) { const m = al.match(re); if (m) { lignes.push("• " + fn(m)); break; } } });
-  if (!lignes.length) return "";   // les autres alertes (fiche en attente de correction, etc.) ne concernent pas la personne
+  const groupes = {};
+  (r.alertes || []).forEach((al) => { for (const [re, theme, fn] of ALERTES_WA) { const m = al.match(re); if (m) { (groupes[theme] = groupes[theme] || []).push(fn(m)); break; } } });
+  const themes = THEMES_WA.filter((t) => groupes[t]);
+  if (!themes.length) return "";   // les autres alertes (fiche en attente de correction, etc.) ne concernent pas la personne
   const dem = (r.alertes || []).find((al) => /^pas encore démarré,/.test(al));
-  if (dem && lignes.length === 1) {   // personne qui n'a pas encore commencé : message d'accueil, sans ton de reproche
+  let msg;
+  if (dem && themes.length === 1 && groupes[themes[0]].length === 1) {   // personne qui n'a pas encore commencé : message d'accueil, sans ton de reproche
     const nj = (dem.match(/(\d+) jour/) || [])[1] || "1";
-    const msgA = `Bonjour ${prenomDe(r.nom)}, la paix du Seigneur.\nC'est ${coordNom || "ton coordinateur"} du Parcours Bâtisseur. Ton accès au Parcours est validé depuis ${nj === "1" ? "1 jour" : nj + " jours"}, et je vois que tu n'as pas encore commencé. Y a-t-il une difficulté pour te connecter ou pour démarrer le module 1 ? N'hésite pas à me le dire, on t'aidera avec joie.`;
-    return `https://wa.me/${num}?text=${encodeURIComponent(msgA)}`;
+    msg = `Bonjour ${prenomDe(r.nom)}, la paix du Seigneur.\nC'est ${coordNom || "ton coordinateur"} du Parcours Bâtisseur. Ton accès au Parcours est validé depuis ${nj === "1" ? "1 jour" : nj + " jours"}, et je vois que tu n'as pas encore commencé. Y a-t-il une difficulté pour te connecter ou pour démarrer le module 1 ? N'hésite pas à me le dire, on t'aidera avec joie.`;
+  } else {
+    const corps = themes.map((t) => (themes.length > 1 ? `*${t}*\n` : "") + groupes[t].map((x) => "• " + x).join("\n")
+      + (t === "Exercices sur plusieurs jours" ? "\nCes exercices sont là pour former des habitudes : ils comptent vraiment, même sans date limite." : "")).join("\n\n");
+    msg = `Bonjour ${prenomDe(r.nom)}, la paix du Seigneur.\nC'est ${coordNom || "ton coordinateur"} du Parcours Bâtisseur. En regardant ton suivi, voici ce que je remarque :\n\n${corps}\n\nY a-t-il une situation particulière, ou une difficulté avec l'application ? Dis-le-nous, on cherchera comment t'aider.`;
   }
-  const msg = `Bonjour ${prenomDe(r.nom)}, la paix du Seigneur.\nC'est ${coordNom || "ton coordinateur"} du Parcours Bâtisseur. En regardant ton suivi, je remarque ceci :\n${lignes.join("\n")}\n\nY a-t-il une situation particulière, ou une difficulté avec l'application ? Dis-le-nous, on cherchera comment t'aider.`;
   return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
 }
 function alertesDe(r) {
@@ -708,7 +717,13 @@ function alertesDe(r) {
     return out;
   }
   // Accès validé depuis 24 h ou plus et rien d'ouvert depuis (ni module, ni déclaration, ni journée, ni lecture)
-  if (r.approuveLe && Date.now() - r.approuveLe >= 86400000 && (!a.lastMs || a.lastMs < r.approuveLe)) out.push(`pas encore démarré, accès validé depuis ${Math.floor((Date.now() - r.approuveLe) / 86400000)} jour(s)`);
+  const jVal = r.approuveLe ? Math.floor((Date.now() - r.approuveLe) / 86400000) : null;
+  const rienDuTout = jVal !== null && jVal >= 1 && (!a.lastMs || a.lastMs < r.approuveLe);
+  if (rienDuTout) out.push(`pas encore démarré, accès validé depuis ${jVal} jour(s)`);
+  else if (jVal !== null && jVal >= 3) {   // quelque chose est ouvert (déclaration, journée…) mais pas le cœur du Parcours
+    if (!a.modules.some(m => m.started || m.complete)) out.push(`aucun module commencé, accès validé depuis ${jVal} jour(s)`);
+    if (!a.lecture) out.push(`lecture biblique pas démarrée, accès validé depuis ${jVal} jour(s)`);
+  }
   if (a.lecture && a.lecture.retard >= 3) out.push(`lecture en retard de ${a.lecture.retard} jours`);
   const d = joursDepuis(a.lastMs);
   if (d !== null && d >= 5) out.push(`sans activité depuis ${d} jours`);
@@ -718,7 +733,8 @@ function alertesDe(r) {
   if (a.decl && a.decl.idx >= 7 && a.decl.ok < 4) out.push(`déclaration faite ${a.decl.ok} jour(s) sur ${a.decl.tot}`);
   if (a.journee && a.journee.idx >= 7 && a.journee.ok < 4) out.push(`« Ma journée » tenue ${a.journee.ok} jour(s) sur ${a.journee.tot}`);
   if (absencesDeSuite(r.uid)) out.push("absent aux deux dernières séances");
-  if (a.current && a.refMs && joursDepuis(a.refMs) >= 21 && a.current.started) out.push(`bloqué sur le module ${a.current.n} depuis plus de 3 semaines`);
+  if (a.current && a.current.started && a.current.fiche !== "submitted" && a.current.lastMs && joursDepuis(a.current.lastMs) >= 7) out.push(`calé sur le module ${a.current.n} depuis ${joursDepuis(a.current.lastMs)} jours`);
+  (a.enCours || []).filter(e => e.rates >= 2).sort((x, y) => y.rates - x.rates).slice(0, 2).forEach(e => { const u = e.pas > 1 ? "semaine" : "jour"; out.push(`exercice « ${e.titre} » : ${e.rates} ${u}(s) raté(s) (${u} ${e.jour}/${e.jours})`); });
   if (a.current && a.current.qcm && !a.current.qcm.ok && a.current.qcm.essais >= 3) out.push(`questions du module ${a.current.n} ratées ${a.current.qcm.essais} fois`);
   return out;
 }
