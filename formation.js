@@ -2215,6 +2215,7 @@ async function coordAnalyse(uid) {
   let last = 0;
   Object.values(prog).forEach((p) => { last = Math.max(last, toMs(p.updatedAt), toMs(p.submittedAt), toMs(p.qcm && p.qcm.at)); });
   Object.values(suivis).forEach((sv) => { last = Math.max(last, toMs(sv.updatedAt)); });
+  last = Math.max(last, toMs(lecDoc && lecDoc.updatedAt));   // lire compte aussi comme une activité
   const ref = Math.max(toMs(prog.autoeval && prog.autoeval.doneAt), ...rows.map((r) => r.validatedAt));
   const enCours = [];
   Object.entries(suivis).forEach(([key, sv]) => {

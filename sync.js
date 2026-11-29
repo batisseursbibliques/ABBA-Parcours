@@ -390,9 +390,15 @@ async function loadAllSummaries() {
    un simple compte (ABBA Life) ou une demande en attente n'apparaît jamais dans les listes de Coordination. */
 async function loadAllSummariesValidees() {
   const [snap, ins] = await Promise.all([getDocs(collection(db, "summaries")), getDocs(collection(db, "enrollments"))]);
-  const valides = new Set();
-  ins.docs.forEach(d => { const e = d.data(); if (e.app === "parcours" && e.status === "active") valides.add(String(e.uid || d.id.replace(/_parcours$/, ""))); });
-  return snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(x => valides.has(String(x.uid)));
+  const valides = {};
+  ins.docs.forEach(d => {
+    const e = d.data();
+    if (e.app === "parcours" && e.status === "active") {
+      const r = e.reviewedAt;
+      valides[String(e.uid || d.id.replace(/_parcours$/, ""))] = { approuveLe: r && typeof r.toMillis === "function" ? r.toMillis() : 0, telInscription: String(e.telephone || "").trim() };
+    }
+  });
+  return snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(x => valides[String(x.uid)]).map(x => ({ ...x, ...valides[String(x.uid)] }));
 }
 async function saveModulesSummary(uid, summary) {
   await setDoc(doc(db, "summaries", uid), { ...summary, updatedAt: serverTimestamp() }, { merge: true });

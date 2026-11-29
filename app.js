@@ -674,6 +674,7 @@ function prenomDe(nom) {
   return t.find((s) => !casse(s)) || t[0] || "";
 }
 const ALERTES_WA = [
+  [/^pas encore démarré, accès validé depuis (\d+) jour\(s\)$/, (m) => `ton accès au Parcours est validé depuis ${m[1] === "1" ? "1 jour" : m[1] + " jours"} et tu n'as pas encore commencé`],
   [/^sans activité depuis (\d+) jours$/, (m) => `tu n'as rien fait dans l'application depuis ${m[1]} jours`],
   [/^lecture en retard de (\d+) jours$/, (m) => `ta lecture biblique a ${m[1]} jours de retard`],
   [/^déclaration faite (\d+) jour\(s\) sur (\d+)$/, (m) => `la déclaration du jour : faite ${m[1]} jour(s) sur ${m[2]}`],
@@ -689,6 +690,12 @@ function lienRappelWhatsApp(r, coordNom) {
   const lignes = [];
   (r.alertes || []).forEach((al) => { for (const [re, fn] of ALERTES_WA) { const m = al.match(re); if (m) { lignes.push("• " + fn(m)); break; } } });
   if (!lignes.length) return "";   // les autres alertes (fiche en attente de correction, etc.) ne concernent pas la personne
+  const dem = (r.alertes || []).find((al) => /^pas encore démarré,/.test(al));
+  if (dem && lignes.length === 1) {   // personne qui n'a pas encore commencé : message d'accueil, sans ton de reproche
+    const nj = (dem.match(/(\d+) jour/) || [])[1] || "1";
+    const msgA = `Bonjour ${prenomDe(r.nom)}, la paix du Seigneur.\nC'est ${coordNom || "ton coordinateur"} du Parcours Bâtisseur. Ton accès au Parcours est validé depuis ${nj === "1" ? "1 jour" : nj + " jours"}, et je vois que tu n'as pas encore commencé. Y a-t-il une difficulté pour te connecter ou pour démarrer le module 1 ? N'hésite pas à me le dire, on t'aidera avec joie.`;
+    return `https://wa.me/${num}?text=${encodeURIComponent(msgA)}`;
+  }
   const msg = `Bonjour ${prenomDe(r.nom)}, la paix du Seigneur.\nC'est ${coordNom || "ton coordinateur"} du Parcours Bâtisseur. En regardant ton suivi, je remarque ceci :\n${lignes.join("\n")}\n\nY a-t-il une situation particulière, ou une difficulté avec l'application ? Dis-le-nous, on cherchera comment t'aider.`;
   return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
 }
@@ -700,6 +707,8 @@ function alertesDe(r) {
     if (a.indispo.finInconnue && a.indispo.jours >= 14) out.push(`indisponible depuis ${a.indispo.jours} jours, fin inconnue`);
     return out;
   }
+  // Accès validé depuis 24 h ou plus et rien d'ouvert depuis (ni module, ni déclaration, ni journée, ni lecture)
+  if (r.approuveLe && Date.now() - r.approuveLe >= 86400000 && (!a.lastMs || a.lastMs < r.approuveLe)) out.push(`pas encore démarré, accès validé depuis ${Math.floor((Date.now() - r.approuveLe) / 86400000)} jour(s)`);
   if (a.lecture && a.lecture.retard >= 3) out.push(`lecture en retard de ${a.lecture.retard} jours`);
   const d = joursDepuis(a.lastMs);
   if (d !== null && d >= 5) out.push(`sans activité depuis ${d} jours`);
@@ -748,6 +757,7 @@ async function renderCoordModules() {
   try {
     const [sums, liens] = await Promise.all([window.AbbaSync.loadAllSummariesValidees(), window.AbbaSync.loadAllLiens().catch(() => [])]);
     const rows = sums.filter(r => r.email || r.nom);
+    rows.forEach(r => { if (!String(r.telephone || "").trim() && r.telInscription) r.telephone = r.telInscription; });   // numéro donné dans la demande d'accès
     await Promise.all(rows.map(async r => {
       try { r.a = await window.Formation.analyse(r.uid); } catch (e) { console.error("analyse", r.uid, e); r.a = null; }
       const l = liens.find(x => (x.uid || x.id) === r.uid);
@@ -2175,12 +2185,16 @@ function renderEnrollmentsAdmin() {
   const active  = ALL_ENROLLMENTS.filter(e => e.status === "active");
   const refused = ALL_ENROLLMENTS.filter(e => e.status === "refused");
   if (!ACC_CACHE.demande && active.length) accRefreshCache();
-  const cEl = document.getElementById("coordDemandesCount"); if (cEl) cEl.textContent = pending.length ? "(" + pending.length + " en attente)" : "";
+  const ageH = (e) => (e.requestedAt && typeof e.requestedAt.toMillis === "function") ? (Date.now() - e.requestedAt.toMillis()) / 3600000 : 0;
+  const anciennes = pending.filter(e => ageH(e) >= 24).length;
+  const cEl = document.getElementById("coordDemandesCount"); if (cEl) cEl.textContent = pending.length ? "(" + pending.length + " en attente" + (anciennes ? ", dont " + anciennes + " depuis plus de 24 h ⏰" : "") + ")" : "";
 
   const row = (e, mode) => {
     const uidS = String(e.uid || "").replace(/[^A-Za-z0-9_-]/g, "");   // identifiant nettoyé (sert dans les boutons)
     const nom  = escC(`${e.prenom || ""} ${e.nom || ""}`.trim() || e.email || "—");
-    const date = e.requestedAt?.toDate ? e.requestedAt.toDate().toLocaleDateString(window.I18N && window.I18N.lang === "en" ? "en-US" : "fr-FR") : "—";
+    const dateBase = e.requestedAt?.toDate ? e.requestedAt.toDate().toLocaleDateString(window.I18N && window.I18N.lang === "en" ? "en-US" : "fr-FR") : "—";
+    const hAtt = mode === "pending" ? ageH(e) : 0;
+    const date = dateBase + (hAtt >= 24 ? ` · ⏰ en attente depuis ${hAtt >= 48 ? Math.floor(hAtt / 24) + " jours" : "plus de 24 h"}` : "");
     const actions = mode === "pending"
       ? `<div class="enrollment-actions">
            <button class="btn-small btn-approve" onclick="openAccueil('${uidS}')">✓ Approuver…</button>
