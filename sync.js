@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc as _setDoc, addDoc as _addDoc, deleteDoc as _deleteDoc, onSnapshot, serverTimestamp,
-  enableIndexedDbPersistence, getDocFromCache, getDocsFromCache, collection, getDocs, query, where, updateDoc as _updateDoc, writeBatch as _writeBatch, increment, arrayUnion, orderBy, limit, waitForPendingWrites } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  enableIndexedDbPersistence, getDocFromCache, getDocFromServer, getDocsFromCache, collection, getDocs, query, where, updateDoc as _updateDoc, writeBatch as _writeBatch, increment, arrayUnion, orderBy, limit, waitForPendingWrites } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAILS } from "./firebase-config.js";
 import { nouveauNumero } from "./attestation.js";
 import { initReseau } from "./reseau.js";
@@ -591,11 +591,25 @@ async function saveMyProfilFormation(uid, data) {
 async function getMyEnrollment(uid, app) {
   // Le dernier état connu est gardé sur le téléphone : hors connexion, un étudiant validé n'est jamais renvoyé vers la demande d'accès.
   const cle = "abba_acces_" + uid + "_" + app;
-  const snap = await lireDoc(doc(db, "enrollments", uid + "_" + app));
+  const ref = doc(db, "enrollments", uid + "_" + app);
+  const snap = await lireDoc(ref);
   if (snap.exists()) { try { localStorage.setItem(cle, String(snap.data().status || "")); } catch (e) {} return snap.data(); }
   if (snap.metadata && snap.metadata.fromCache) {
+    // Réponse du téléphone seulement : le serveur n'a pas pu être joint, donc on ne SAIT PAS si une demande existe.
     let connu = ""; try { connu = localStorage.getItem(cle) || ""; } catch (e) {}
+    // L'accueil ABBA Bâtisseur (même site) garde aussi le dernier état connu : on s'en sert si l'accès y était validé.
+    if (!connu && app === "parcours") { try { const h = JSON.parse(localStorage.getItem("abba_etat_" + uid) || "{}"); if (h.phase1 === "active") connu = "active"; } catch (e) {} }
     if (connu) return { status: connu };
+    // Aucun souvenir sur ce téléphone : on réessaie auprès du serveur avant de conclure quoi que ce soit.
+    for (const attente of [1500, 3500]) {
+      await new Promise((r) => setTimeout(r, attente));
+      try {
+        const s2 = await getDocFromServer(ref);
+        if (s2.exists()) { try { localStorage.setItem(cle, String(s2.data().status || "")); } catch (e) {} return s2.data(); }
+        return null; // le serveur a répondu : il n'y a vraiment aucune demande
+      } catch (e) { /* toujours injoignable : on réessaie */ }
+    }
+    return { status: "inconnu" }; // vérification impossible pour l'instant (jamais traité comme « aucune demande »)
   }
   return null;
 }

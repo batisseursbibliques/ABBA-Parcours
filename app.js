@@ -334,8 +334,9 @@ async function onAuthChanged(user) {
       if (allerALAccueil("demande=formation")) return;
       showEnrollmentScreen("aucune"); return;
     }
+    if (enrollment.status === "inconnu") { showEnrollmentScreen("inconnu"); return; }   // connexion trop faible pour vérifier : ni refus ni nouvelle demande
     if (enrollment.status === "pending") { showEnrollmentScreen("pending"); return; }
-    if (enrollment.status === "refused") { showEnrollmentScreen("refused"); return; }
+    if (enrollment.status === "refused" || enrollment.status === "radie") { showEnrollmentScreen("refused"); return; }
   }
   // ── Accès validé ────────────────────────────────────────────
 
@@ -2117,6 +2118,8 @@ function showEnrollmentScreen(status) {
       texte: "La Formation s'ouvre sur demande. Fais ta demande depuis l'accueil ABBA Bâtisseur : un coordinateur l'examinera." },
     refused: { icone: "❌", titre: "Accès refusé",
       texte: "Le coordinateur n'a pas validé ton accès. Contacte-le directement pour plus d'informations." },
+    inconnu: { icone: "📶", titre: "Vérification impossible pour l'instant",
+      texte: "Ta connexion est trop faible pour vérifier ton accès. Ton accès n'est pas perdu : réessaie dans un instant." },
   };
   const m = msgs[status] || msgs.pending;
   document.getElementById("enrollmentIcon").textContent  = m.icone;
@@ -2132,6 +2135,17 @@ function showEnrollmentScreen(status) {
       document.getElementById("enrollmentText").after(lien);
     }
   } else if (lien) lien.remove();
+  let reessai = document.getElementById("enrollmentRetry");
+  if (status === "inconnu") {
+    if (!reessai) {
+      reessai = document.createElement("button");
+      reessai.id = "enrollmentRetry"; reessai.className = "btn-primary";
+      reessai.style.cssText = "display:block;margin-top:16px;width:100%;";
+      reessai.textContent = "Réessayer";
+      reessai.addEventListener("click", () => location.reload());
+      document.getElementById("enrollmentText").after(reessai);
+    }
+  } else if (reessai) reessai.remove();
 }
 
 let ALL_ENROLLMENTS = [];
