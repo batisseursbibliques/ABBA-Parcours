@@ -674,6 +674,17 @@ function prenomDe(nom) {
   const casse = (s) => s === s.toUpperCase() && s !== s.toLowerCase();   // NOM en majuscules
   return t.find((s) => !casse(s)) || t[0] || "";
 }
+/* Message d'accueil envoyé par WhatsApp quand l'accès vient d'être validé (texte validé par Paul le 2026-11-30). */
+const LIEN_APPLI = "https://batisseursbibliques.org/abba-batisseur/";
+function messageAccesValide(prenom) {
+  return `Bonjour ${prenom || ""}, 🙏\nBonne nouvelle : ton accès au Parcours Bâtisseur est ouvert !\n\n`
+    + "Pour commencer :\n"
+    + "1. Entre dans l'application et complète tes informations personnelles (elles nous servent à te joindre et à te suivre).\n"
+    + "2. Lis et signe la Charte du Bâtisseur, puis fais ton auto-évaluation.\n"
+    + "3. Ensuite tu peux commencer le Parcours quand tu veux.\n\n"
+    + "Chaque jour, pense à tenir ta journée : la déclaration principale le matin et le soir, et la prière trois fois par jour.\n\n"
+    + "Si tu rencontres une difficulté avec l'application, écris-moi ici.\n" + LIEN_APPLI;
+}
 /* Chaque alerte → [motif, thème, phrase adressée à la personne]. Les phrases sont regroupées par thème dans le message. */
 const ALERTES_WA = [
   [/^pas encore démarré, accès validé depuis (\d+) jour\(s\)$/, "Parcours", (m) => `ton accès au Parcours est validé depuis ${m[1] === "1" ? "1 jour" : m[1] + " jours"} et tu n'as pas encore commencé`],
@@ -2464,9 +2475,16 @@ window.accValider = async (seulement) => {
   if (plan.suivi && (!!ACC.meta.autoevalFaite !== plan.suivi.autoevalFaite || !!ACC.meta.rythmeLibre !== plan.suivi.rythmeLibre)) {
     await etape("Options de parcours", () => S.setAcquis(u, Array.isArray(ACC.meta.acquis) ? ACC.meta.acquis : [], plan.suivi));
   }
-  // 4) Compte rendu
+  // 4) Compte rendu — si l'accès vient d'être accordé, on propose d'avertir la personne par WhatsApp
+  let blocWA = "";
+  if (nouveau) {
+    const num = numWhatsApp(e.telephone || (ACC.lien && ACC.lien.telephone) || ""), pr = prenomDe(accNom(e));
+    blocWA = num
+      ? `<div style="margin-top:14px;padding:12px;border:1px solid var(--line,#ddd);border-radius:12px;"><p style="margin:0 0 8px;"><strong>Prévenir ${escC(pr || "la personne")} sur WhatsApp ?</strong></p><p class="small" style="margin:0 0 10px;">Son accès est ouvert. WhatsApp s'ouvre avec un message prêt qui lui explique comment commencer.</p><a class="btn-primary full" href="https://wa.me/${num}?text=${encodeURIComponent(messageAccesValide(pr))}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;">Oui, ouvrir WhatsApp</a></div>`
+      : `<p class="settings-hint" style="margin-top:12px;">Aucun numéro enregistré pour ${escC(pr || "cette personne")} : impossible de l'avertir par WhatsApp pour l'instant.</p>`;
+  }
   const box = document.getElementById("accModal");
-  box.innerHTML = `<div class="modal-head"><h2>${ko.length ? "Presque terminé" : "C'est fait"}</h2><button type="button" class="modal-close" onclick="accFermer()" aria-label="Fermer">×</button></div><p><strong>${escC(accNom(e))}</strong></p>${ok.map((t) => `<p class="small">✓ ${escC(t)}</p>`).join("")}${ko.map((t) => `<p class="small" style="color:var(--brick);font-weight:600;">✗ ${escC(t)}</p>`).join("")}${ko.length ? '<p class="settings-hint">Ce qui a échoué peut se refaire avec le bouton « ⚙ Compléter » de cette personne.</p>' : ""}<button type="button" class="btn-primary full" onclick="accFermer()" style="margin-top:12px;">Fermer</button>`;
+  box.innerHTML = `<div class="modal-head"><h2>${ko.length ? "Presque terminé" : "C'est fait"}</h2><button type="button" class="modal-close" onclick="accFermer()" aria-label="Fermer">×</button></div><p><strong>${escC(accNom(e))}</strong></p>${ok.map((t) => `<p class="small">✓ ${escC(t)}</p>`).join("")}${ko.map((t) => `<p class="small" style="color:var(--brick);font-weight:600;">✗ ${escC(t)}</p>`).join("")}${ko.length ? '<p class="settings-hint">Ce qui a échoué peut se refaire avec le bouton « ⚙ Compléter » de cette personne.</p>' : ""}${blocWA}<button type="button" class="${blocWA ? "btn-secondary" : "btn-primary"} full" onclick="accFermer()" style="margin-top:8px;">${blocWA ? "Plus tard" : "Fermer"}</button>`;
   ACC.busy = false;
   accRefreshCache();
 };
