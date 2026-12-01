@@ -676,12 +676,13 @@ function prenomDe(nom) {
 }
 /* Message d'accueil envoyé par WhatsApp quand l'accès vient d'être validé (texte validé par Paul le 2026-11-30). */
 const LIEN_APPLI = "https://batisseursbibliques.org/abba-batisseur/";
-function messageAccesValide(prenom) {
+function messageAccesValide(prenom, avecPaiement) {
   return `Bonjour ${prenom || ""}, 🙏\nBonne nouvelle : ton accès au Parcours Bâtisseur est ouvert !\n\n`
     + "Pour commencer :\n"
     + "1. Entre dans l'application et complète tes informations personnelles (elles nous servent à te joindre et à te suivre).\n"
     + "2. Lis et signe la Charte du Bâtisseur, puis fais ton auto-évaluation.\n"
     + "3. Ensuite tu peux commencer le Parcours quand tu veux.\n\n"
+    + (avecPaiement ? "Pour continuer, fais d'abord ton premier versement : il se règle dans la carte « Mon paiement » sur ton accueil.\n\n" : "")
     + "Chaque jour, pense à tenir ta journée : la déclaration principale le matin et le soir, et la prière trois fois par jour.\n\n"
     + "Si tu rencontres une difficulté avec l'application, écris-moi ici.\n" + LIEN_APPLI;
 }
@@ -2479,8 +2480,11 @@ window.accValider = async (seulement) => {
   let blocWA = "";
   if (nouveau) {
     const num = numWhatsApp(e.telephone || (ACC.lien && ACC.lien.telephone) || ""), pr = prenomDe(accNom(e));
+    // Parcours avec paiement : la Charte ne s'ouvre qu'après le premier versement (un cinquième du tarif)
+    const pp = plan.paiement, dejaPaye = ACC.compte ? Number(ACC.compte.paye || 0) : 0;
+    const avecPaiement = !!(pp && pp.total > 0 && dejaPaye + pp.verse < Math.ceil(pp.total / 5));
     blocWA = num
-      ? `<div style="margin-top:14px;padding:12px;border:1px solid var(--line,#ddd);border-radius:12px;"><p style="margin:0 0 8px;"><strong>Prévenir ${escC(pr || "la personne")} sur WhatsApp ?</strong></p><p class="small" style="margin:0 0 10px;">Son accès est ouvert. WhatsApp s'ouvre avec un message prêt qui lui explique comment commencer.</p><a class="btn-primary full" href="https://wa.me/${num}?text=${encodeURIComponent(messageAccesValide(pr))}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;">Oui, ouvrir WhatsApp</a></div>`
+      ? `<div style="margin-top:14px;padding:12px;border:1px solid var(--line,#ddd);border-radius:12px;"><p style="margin:0 0 8px;"><strong>Prévenir ${escC(pr || "la personne")} sur WhatsApp ?</strong></p><p class="small" style="margin:0 0 10px;">Son accès est ouvert. WhatsApp s'ouvre avec un message prêt qui lui explique comment commencer.</p><a class="btn-primary full" href="https://wa.me/${num}?text=${encodeURIComponent(messageAccesValide(pr, avecPaiement))}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;">Oui, ouvrir WhatsApp</a></div>`
       : `<p class="settings-hint" style="margin-top:12px;">Aucun numéro enregistré pour ${escC(pr || "cette personne")} : impossible de l'avertir par WhatsApp pour l'instant.</p>`;
   }
   const box = document.getElementById("accModal");
