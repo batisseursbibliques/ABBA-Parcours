@@ -76,6 +76,7 @@ async function start(user) {
   if (root) root.innerHTML = '<p class="settings-hint">Chargement…</p>';
   st.apercuOn = (() => { try { return localStorage.getItem("abba_apercu") !== "0"; } catch (e) { return true; } })();
   unsubs.push(S().watchAdminsData((map) => {
+    st.adminsMap = map || {};
     st.rights = S().droitsDe(user.email, map || {});
     st.isAdmin = !!st.rights.admin;
     const at = $("apercuToggle"); if (at) at.checked = apercuActif();
@@ -564,7 +565,8 @@ function renderModuleList() {
   let h = st.msg ? `<p class="fm-msg">${esc(st.msg)}</p>` : "";
   h += `<div class="card"><p class="eyebrow">Ma formation</p>
     <p class="settings-hint">${faits}/${MODULES.length} modules validés. Pour passer au module suivant : lis le manuel, réponds aux questions, fais les exercices, puis envoie ta fiche. Ton correcteur la valide.</p>`;
-  if (rythmeLibre()) h += `<p class="settings-hint">🔓 <strong>Ton parcours est libre.</strong> Aucun délai minimum : lis, réponds aux questions, fais les exercices du jour, puis envoie ta fiche sans attendre. Les exercices sur plusieurs jours ne te retiennent pas ; ils restent utiles, fais-les à ton rythme.</p>`;
+  if (st.isAdmin) h += `<p class="settings-hint">🔓 <strong>Coordinateur : parcours libre.</strong> Aucun verrou sur les exercices de plusieurs jours : tu peux envoyer ta fiche dès que la lecture, les questions et les exercices du jour sont faits.</p>`;
+  else if (rythmeLibre()) h += `<p class="settings-hint">🔓 <strong>Ton parcours est libre.</strong> Aucun délai minimum : lis, réponds aux questions, fais les exercices du jour, puis envoie ta fiche sans attendre. Les exercices sur plusieurs jours ne te retiennent pas ; ils restent utiles, fais-les à ton rythme.</p>`;
   if (st.lien && st.lien.correcteurNom) h += `<p class="settings-hint">Ton correcteur : <strong>${esc(st.lien.correcteurNom)}</strong></p>`;
   else if (!st.isAdmin) h += `<p class="settings-hint">Aucun correcteur ne t'est encore attribué. Tu peux lire et répondre, mais l'envoi de ta fiche attendra qu'un correcteur te soit lié.</p>`;
   if (!payOk("charte")) {
@@ -703,15 +705,16 @@ function rythmeExercices(c, mid, suivis) {
   }));
   return out;
 }
-const rythmeLibre = () => !!(st.meta && st.meta.rythmeLibre);
-const rythmeManque = (c, mid, suivis = st.suivis, libre = rythmeLibre()) => rythmeExercices(c, mid, suivis).filter((x) => (libre ? !x.demarre : x.faits < x.requis));   // en rythme libre : pas de minimum de jours, mais l'exercice doit être commencé
+const rythmeLibre = () => !!(st.meta && st.meta.rythmeLibre) || !!st.isAdmin;   // un coordinateur est toujours en parcours libre
+// Coordinateur : aucun verrou sur les exercices de plusieurs jours (ni minimum de jours, ni « doit être commencé »)
+const rythmeManque = (c, mid, suivis = st.suivis, libre = rythmeLibre(), coord = st.isAdmin) => coord ? [] : rythmeExercices(c, mid, suivis).filter((x) => (libre ? !x.demarre : x.faits < x.requis));   // en rythme libre : pas de minimum de jours, mais l'exercice doit être commencé
 const rythmeUnite = (x, n) => (x.pas > 1 ? "semaine" : "jour") + (n > 1 ? "s" : "");
 const rythmeLigne = (x, libre = rythmeLibre(), neutre = false) => (!x.demarre
   ? `« ${x.label} » : pas encore commencé` + (neutre ? "" : " (ouvre l'exercice et appuie sur « Commencer aujourd'hui »)") + (libre ? "" : ` — il faut ${x.requis} ${rythmeUnite(x, x.requis)} au minimum`)
   : `« ${x.label} » : ${rythmeUnite(x, 2)} faits ${x.faits} sur ${x.requis} requis` + (x.faits < x.requis ? ` (encore ${x.requis - x.faits} ${rythmeUnite(x, x.requis - x.faits)})` : " ✓"));
 
 /* Tout ce qui empêche encore l'envoi de la fiche, en phrases précises (affiché sous le bouton et rappelé si on tente d'envoyer). */
-function fichePrerequis(c, p, ss, mid, suivis = st.suivis, libre = rythmeLibre(), pourCorrecteur = false) {
+function fichePrerequis(c, p, ss, mid, suivis = st.suivis, libre = rythmeLibre(), pourCorrecteur = false, coord = !pourCorrecteur && st.isAdmin) {
   const out = [];
   const nL = (c.lecons || []).length, lus = Math.min((p.lu || []).length, nL), seuil = c.seuil || 70;
   if (!ss.lecture) out.push(`Lecture : ${lus} leçon(s) lue(s) sur ${nL}, il reste à terminer la lecture.`);
@@ -720,7 +723,7 @@ function fichePrerequis(c, p, ss, mid, suivis = st.suivis, libre = rythmeLibre()
     const reste = (c.exercices || []).filter((e) => !e.facultatif && !fieldsComplete(e.champs, (p.exercices || {})[e.id], c.id + "_" + e.id)).map((e) => `« ${e.titre} »`);
     out.push(`Exercices à compléter : ${reste.join(", ") || "il en reste"}.`);
   }
-  rythmeManque(c, mid, suivis, libre).forEach((x) => out.push("Pratique sur plusieurs jours : " + rythmeLigne(x, libre, pourCorrecteur)));
+  rythmeManque(c, mid, suivis, libre, coord).forEach((x) => out.push("Pratique sur plusieurs jours : " + rythmeLigne(x, libre, pourCorrecteur)));
   return out;
 }
 
@@ -1799,7 +1802,7 @@ async function loadCorrections() {
       } catch (e) {}
       Object.keys(mods).forEach((mid) => {
         const d = mods[mid];
-        if (["submitted", "validated", "returned"].includes(d.ficheStatus)) rows.push({ uid: l.uid || l.id, nom: l.nom || l.email || "", tel: l.telephone || "", mid, doc: d, suivis: sv, mine, libre: !!metaEleve.rythmeLibre, correcteurNom: l.correcteurNom || l.correcteurEmail || "" });
+        if (["submitted", "validated", "returned"].includes(d.ficheStatus)) rows.push({ uid: l.uid || l.id, nom: l.nom || l.email || "", tel: l.telephone || "", mid, doc: d, suivis: sv, mine, libre: !!metaEleve.rythmeLibre, coord: !!S().droitsDe(l.email, st.adminsMap || {}).admin, correcteurNom: l.correcteurNom || l.correcteurEmail || "" });
       });
     }
     rows.sort((a, b) => (toMs(a.doc.submittedAt) || Infinity) - (toMs(b.doc.submittedAt) || Infinity));   // les fiches qui attendent depuis le plus longtemps d'abord
@@ -1815,7 +1818,7 @@ function renderCorrRow(r, i) {
   const m = MODULES.find((x) => x.id === r.mid);
   let h = `<div class="fm-ex"><p class="eyebrow">${esc(r.nom)} — ${esc(modTitle(m))} <button type="button" class="btn-small" data-fiche="${esc(r.uid)}" data-nom="${esc(r.nom)}">📍 Fiche</button></p>`;
   if (c && !c.error && r.doc.ficheStatus === "submitted") {   // signal : fiche envoyée alors que des conditions ne sont pas réunies
-    const alertes = fichePrerequis(c, r.doc, stepStatus(c, r.doc), r.mid, r.suivis, r.libre, true);
+    const alertes = fichePrerequis(c, r.doc, stepStatus(c, r.doc), r.mid, r.suivis, r.libre, true, !!r.coord);
     const qa0 = (r.doc.qcm || {}).answers;
     if (r.doc.qcm && Array.isArray(qa0) && (c.qcm || []).length) {
       const pctR = Math.round((qa0.filter((a, k) => a === (c.qcm[k] || {}).b).length / c.qcm.length) * 100);
