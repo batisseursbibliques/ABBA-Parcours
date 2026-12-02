@@ -928,7 +928,40 @@ async function addNote(uid, note) {
 async function updateNote(uid, id, champs) { await updateDoc(doc(db, "users", uid, "notes", id), { ...champs, modifieLe: serverTimestamp() }); }
 async function deleteNote(uid, id) { await deleteDoc(doc(db, "users", uid, "notes", id)); }
 
+/* ---------- BILAN DU SOIR + PLAN DU LENDEMAIN (partagés avec ABBA Life > Agenda) ----------
+   Mêmes données qu'ABBA Life : bilan dans users/{uid}/months/AAAA-MM (journal.{date}.bilan),
+   tâches du lendemain dans users/{uid}/priv/agenda (source « plan », planSourceDate = date du bilan). */
+const _pad = (n) => String(n).padStart(2, "0");
+const _jourPlus = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); const t = new Date(y, m - 1, d + n); return `${t.getFullYear()}-${_pad(t.getMonth() + 1)}-${_pad(t.getDate())}`; };
+async function loadBilanPlan(uid, date) {
+  let bilan = "", lignes = [];
+  try {
+    const m = await lireDoc(doc(db, "users", uid, "months", date.slice(0, 7)));
+    if (m.exists()) bilan = (((m.data().journal || {})[date]) || {}).bilan || "";
+  } catch (e) { console.error("loadBilan:", e); }
+  try {
+    const a = await lireDoc(doc(db, "users", uid, "priv", "agenda"));
+    if (a.exists()) lignes = (a.data().tasks || []).filter((t) => t.planSourceDate === date).map((t) => t.title);
+  } catch (e) { console.error("loadPlan:", e); }
+  return { bilan, lignes };
+}
+async function saveBilanPlan(uid, date, bilan, lignes) {
+  // L'agenda est réécrit en entier : on repart toujours de la version du serveur pour ne rien écraser
+  const aRef = doc(db, "users", uid, "priv", "agenda");
+  const aSnap = await getDocFromServer(aRef);
+  const tasks = (aSnap.exists() ? (aSnap.data().tasks || []) : []).filter((t) => t.planSourceDate !== date);
+  const demain = _jourPlus(date, 1), t0 = Date.now();
+  lignes.forEach((titre, i) => tasks.push({ id: "ag_" + (t0 + i) + "_" + Math.random().toString(36).slice(2, 7), title: titre, date: demain, time: "", done: false, source: "plan", planSourceDate: date }));
+  const mRef = doc(db, "users", uid, "months", date.slice(0, 7));
+  const mSnap = await getDocFromServer(mRef);
+  if (mSnap.exists()) await setDoc(mRef, { journal: { [date]: { bilan } } }, { merge: true });
+  else await setDoc(mRef, { spiritual: {}, journal: { [date]: { bilan } }, transactions: [], reserves: {} });
+  await setDoc(aRef, { tasks });
+  return { nb: lignes.length };
+}
+
 window.AbbaSync = {
+  loadBilanPlan, saveBilanPlan,
   watchNotes, addNote, updateNote, deleteNote,
   loadBibleMetas, loadBibleLivre,
   isAdminEmail,

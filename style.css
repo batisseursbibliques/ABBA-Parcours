@@ -665,6 +665,7 @@ button,input,select{font-family:inherit;}
 .dash-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
 .dash-tool{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card-bg);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;text-align:left;}
 .dash-tool span{font-size:18px;}
+a.dash-tool{text-decoration:none;}
 .fm-auto{border:1px solid var(--gold);background:var(--paper);border-radius:var(--radius);padding:12px 14px;margin:10px 0;}
 .fm-auto.done{border-color:var(--sage);background:var(--sage-soft);}
 .fm-bloc{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:18px 0 4px;font-weight:700;}

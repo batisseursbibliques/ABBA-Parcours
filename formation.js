@@ -1203,6 +1203,51 @@ function declName() {
 async function startDeclaration() {
   await S().startSuivi(st.user.uid, DECL_KEY, { mid: "m1", exId: "declaration", fid: "suivi", titre: "Ma déclaration principale", jours: 365, labels: ["Matin", "Soir"], start: todayStr() });
 }
+/* ---------- Bilan du soir et plan du lendemain : même formulaire et mêmes données qu'ABBA Life > Agenda ---------- */
+async function ouvrirBilanPlan(sv, idx, slot) {
+  const old = $("bilanOverlay"); if (old) old.remove();
+  const key = JOUR_KEY, date = todayStr(), deja = ((sv.done || {})[String(idx)] || []).includes(slot);
+  const ov = document.createElement("div"); ov.id = "bilanOverlay"; ov.className = "fiche-overlay";
+  ov.innerHTML = '<div class="fiche-box"><p class="settings-hint">Chargement…</p></div>';
+  document.body.appendChild(ov);
+  const box = ov.firstElementChild, fermer = () => ov.remove();
+  ov.addEventListener("click", (e) => { if (e.target === ov) fermer(); });
+  let prev = { bilan: "", lignes: [] };
+  try { prev = await S().loadBilanPlan(st.user.uid, date); } catch (e) { /* formulaire vide */ }
+  box.innerHTML = `<h3>🌙 Bilan du soir et plan du lendemain</h3>
+    <p class="settings-hint">Le même formulaire que dans ABBA Life (Agenda). Ton bilan reste privé : ton correcteur ne le voit pas.</p>
+    <p class="eyebrow">Bilan de ma journée</p>
+    <textarea id="bpBilan" class="text-input" rows="4" style="width:100%;resize:vertical;" placeholder="Comment s'est passée ma journée ? Ce que j'ai accompli, ce qui a été difficile…">${esc(prev.bilan)}</textarea>
+    <p class="eyebrow" style="margin-top:14px;">Ce que je veux faire demain</p>
+    <p class="settings-hint">Une chose par ligne : chaque ligne deviendra une tâche à cocher demain.</p>
+    <textarea id="bpPlan" class="text-input" rows="4" style="width:100%;resize:vertical;" placeholder="Ex.&#10;Appeler le frère Michel&#10;Préparer l'enseignement du dimanche">${esc(prev.lignes.join("\n"))}</textarea>
+    <p class="auth-error" id="bpErr"></p>
+    <button type="button" class="btn-primary full" id="bpSave">Enregistrer mon bilan et mon plan</button>
+    <button type="button" class="link-btn" id="bpCancel">Fermer</button>
+    ${deja ? '<button type="button" class="link-btn" id="bpUntick">Décocher cette case</button>' : ""}`;
+  $("bpCancel").addEventListener("click", fermer);
+  if ($("bpUntick")) $("bpUntick").addEventListener("click", async () => { fermer(); await suiviTick(`${key}|${idx}|${slot}`, false); });
+  $("bpSave").addEventListener("click", async () => {
+    const bilan = $("bpBilan").value.trim(), lignes = $("bpPlan").value.split("\n").map((l) => l.trim()).filter(Boolean);
+    const err = $("bpErr"), btn = $("bpSave"); err.textContent = "";
+    if (!bilan && !lignes.length) { err.textContent = "Écris ton bilan ou au moins une tâche pour demain."; return; }
+    btn.disabled = true; btn.textContent = "Enregistrement…";
+    try {
+      const r = await S().saveBilanPlan(st.user.uid, date, bilan, lignes);
+      if (!deja) { try { await suiviTick(`${key}|${idx}|${slot}`, true); } catch (e) {} }
+      box.innerHTML = `<h3>✅ C'est enregistré</h3>
+        <p>Ton bilan et ton plan sont enregistrés dans <strong>ABBA Life, onglet Agenda</strong>.${r.nb ? ` ${r.nb === 1 ? "Ta tâche" : "Tes " + r.nb + " tâches"} de demain ${r.nb === 1 ? "t'attend" : "t'attendent"} dans ton agenda.` : ""} La case « Bilan du soir » est cochée.</p>
+        <a class="btn-primary full" style="display:block;text-align:center;text-decoration:none;" href="https://batisseursbibliques.org/abba-life/">Ouvrir ABBA Life →</a>
+        <button type="button" class="link-btn" id="bpOk">Fermer</button>`;
+      $("bpOk").addEventListener("click", fermer);
+    } catch (e) {
+      console.error("bilan:", e);
+      err.textContent = "Impossible d'enregistrer pour le moment. Vérifie ta connexion et réessaie.";
+      btn.disabled = false; btn.textContent = "Enregistrer mon bilan et mon plan";
+    }
+  });
+}
+
 async function declAction(e) {
   const pj = e.target.closest("[data-pj]");
   if (pj && st.decl) {
@@ -1219,6 +1264,7 @@ async function declAction(e) {
     const key = b.dataset.key || DECL_KEY, sv = st.suivis[key];
     if (!sv) return;
     const idx = dayIndex(sv.start), slot = Number(b.dataset.slot), got = (sv.done || {})[String(idx)] || [];
+    if (key === JOUR_KEY && /bilan/i.test((sv.labels || JOUR_LABELS)[slot] || "")) { ouvrirBilanPlan(sv, idx, slot); return; }   // « Bilan du soir et plan du lendemain » : ouvre le formulaire
     await suiviTick(`${key}|${idx}|${slot}`, !got.includes(slot));
   }
 }
