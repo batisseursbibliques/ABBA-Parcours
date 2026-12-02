@@ -35,10 +35,12 @@ jobs:
 
       - name: Copier les fichiers dans abba-gestion
         run: |
-          git clone --depth 1 --filter=blob:none --sparse git@github.com:batisseursbibliques/abba-gestion.git gest
+          git clone --filter=blob:none --sparse git@github.com:batisseursbibliques/abba-gestion.git gest
           cd gest
           git sparse-checkout set public/ABBA-Parcours
           D=public/ABBA-Parcours
+          # Garde-fou : refuse de publier si la copie a été modifiée directement dans Gestion (cela effacerait ces modifications)
+          bash ../src/scripts/garde-copie.sh "$D"
           rm -rf "$D" && mkdir -p "$D"
           cd ../src
           # Copie TOUT le dépôt sauf ce qui est interne (fichiers de configuration, scripts, documentation) :

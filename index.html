@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Parcours Bâtisseur</title>
 <meta name="theme-color" content="#1F3B57">
-<link rel="manifest" href="manifest.json">
+<script>/* Pas d'invitation « installer » du navigateur sur Android : l'installation se fait avec l'application Android ABBA Bâtisseur (APK). iPhone et ordinateur gardent le manifeste. */if(!/Android/i.test(navigator.userAgent)){var l=document.createElement("link");l.rel="manifest";l.href="manifest.json";document.head.appendChild(l);}</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
@@ -529,8 +529,8 @@
 
       <div class="card" id="installAndroidCard" hidden>
         <p class="eyebrow">Application Android</p>
-        <p class="settings-hint">Installe l'application pour que la lecture à voix haute continue quand tu quittes l'application ou que l'écran s'éteint.</p>
-        <a class="link-btn" href="installer.html" style="display:block;">📲 Installer l'application Android →</a>
+        <p class="settings-hint">Installe l'application ABBA Bâtisseur pour que la lecture à voix haute continue quand tu quittes l'application ou que l'écran s'éteint. C'est la même application pour ABBA Life, la Formation et la Mise en Action.</p>
+        <a class="link-btn" href="https://github.com/batisseursbibliques/abba-life/releases/latest/download/ABBA-Batisseur.apk" style="display:block;">📲 Installer l'application Android ABBA Bâtisseur →</a>
       </div>
 
       <div class="card admin-only" id="paiementsCard" data-droit="paiements" style="display:none;"></div>
