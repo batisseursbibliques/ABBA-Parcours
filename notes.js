@@ -68,8 +68,9 @@ function creer() {
 }
 function placer() {
   if (!bouton) return;
-  const m = document.getElementById("bibMini");
-  const lecteur = m && !m.hidden ? 66 : 0;
+  // n'importe quelle barre de lecture flottante (Bible ou lecture d'un cours) : le crayon se place juste au-dessus d'elle
+  const m = document.querySelector(".tts-mini:not([hidden])");
+  const lecteur = m && m.offsetHeight ? Math.round(m.offsetHeight + 8) : 0;
   bouton.style.setProperty("--note-haut", lecteur + "px");
   panneau.style.setProperty("--note-haut", lecteur + "px");
 }
