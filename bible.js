@@ -566,7 +566,7 @@ function rendreBarre() {
       <select data-bib="version" aria-label="${T("Version", "Version")}">${optionsSelect(S.index.versions.map((x) => [x.id, x.nom]), v?.id)}</select>
       <select data-bib="livre" aria-label="${T("Livre", "Book")}">${optionsSelect((EN() ? LIVRES_EN : LIVRES).map((n, i) => [i + 1, n]), S.livre)}</select>
       <select data-bib="chap" aria-label="${T("Chapitre", "Chapter")}">${optionsSelect(Array.from({ length: nb }, (_, i) => [i + 1, `${T("Chap.", "Ch.")} ${i + 1}`]), S.chap)}</select>
-      <select data-bib="verset" aria-label="${T("Verset", "Verse")}"><option value="">${T("v.…", "v.…")}</option>${optionsSelect(versetsOpts, S.courant ?? S.verset ?? "")}</select>
+      <select data-bib="verset" aria-label="${T("Verset", "Verse")}"><option value="">${T("Verset", "Verse")}</option>${optionsSelect(versetsOpts, S.courant ?? S.verset ?? "")}</select>
     </div>
     <div id="bibOptions" class="bib-options" ${S.options ? "" : "hidden"}></div>
     ${S.alerte ? `<p class="small bib-alerte">${esc(S.alerte)}</p>` : ""}

@@ -1157,3 +1157,24 @@ body.notes-ouvert{overflow:hidden;}
 #bibLire .bib-verset.actif sup{color:#B3173F;}
 #bibLire .bib-verset.actif .bib-xref{color:#1F6E9C;}
 @media (max-width:520px){.bib-haut .bib-onglet:not(.active) .bib-lib{display:none;}}
+
+/* ---------- Panneau des références croisées / versets liés : couleurs parchemin, moitié basse seulement ---------- */
+.bib-fond{background:rgba(0,0,0,.18);}
+.bib-fond .bib-feuille,.bib-fond.bib-fond-leve .bib-feuille{max-height:min(50vh,calc(100vh - var(--bib-bas,0px) - 24px));max-height:min(50dvh,calc(100dvh - var(--bib-bas,0px) - 24px));
+  background:radial-gradient(ellipse at 50% 15%,#F7EBCB 0%,#EEDDB2 60%,#DCC48C 100%);color:#3B2A14;border-top:2px solid #C9A869;box-shadow:0 -4px 20px rgba(60,40,10,.4),inset 0 0 30px rgba(120,80,20,.2);}
+.bib-feuille .small,.bib-feuille .bib-citation{color:#5C4524;}
+.bib-feuille .bib-ref{border-top-color:rgba(120,85,30,.4);}
+.bib-feuille .bib-ref-tete strong,.bib-feuille .bib-feuille-tete strong{color:#8F1738;}
+.bib-feuille .btn-secondary{background:rgba(255,247,222,.65);border-color:#A98343;color:#7A1F36;}
+.bib-feuille select{background:#FBF3DC;border-color:#A98343;color:#3B2A14;}
+[data-theme="dark"] .bib-fond .bib-feuille,[data-theme="dark"] .bib-fond.bib-fond-leve .bib-feuille{background:radial-gradient(ellipse at 50% 15%,#3B2E1D 0%,#2E2315 60%,#1F170D 100%);color:#EADCC0;border-top-color:#5A4527;box-shadow:0 -4px 20px rgba(0,0,0,.6),inset 0 0 30px rgba(0,0,0,.4);}
+[data-theme="dark"] .bib-feuille .small,[data-theme="dark"] .bib-feuille .bib-citation{color:#CDBB98;}
+[data-theme="dark"] .bib-feuille .bib-ref{border-top-color:rgba(230,200,140,.28);}
+[data-theme="dark"] .bib-feuille .bib-ref-tete strong,[data-theme="dark"] .bib-feuille .bib-feuille-tete strong{color:#F29AAE;}
+[data-theme="dark"] .bib-feuille .btn-secondary{background:rgba(255,235,190,.08);border-color:#8A6C3A;color:#F2C98A;}
+[data-theme="dark"] .bib-feuille select{background:#2A2012;border-color:#6B5230;color:#EADCC0;}
+/* Rouleau du verset en cours en mode sombre : parchemin sombre, texte clair */
+[data-theme="dark"] #bibLire .bib-verset.actif{color:#F1E4C4;background:linear-gradient(180deg,#54421F 0%,#41331A 50%,#54421F 100%);box-shadow:0 0 0 1px rgba(230,190,110,.35),0 3px 10px rgba(0,0,0,.55),inset 0 0 16px rgba(0,0,0,.35);}
+[data-theme="dark"] #bibLire .bib-verset.actif::before,[data-theme="dark"] #bibLire .bib-verset.actif::after{background:linear-gradient(90deg,#6E521F 0%,#C9A25C 45%,#8A6A32 80%,#5A4118 100%);box-shadow:0 2px 6px rgba(0,0,0,.6);}
+[data-theme="dark"] #bibLire .bib-verset.actif sup{color:#FF8FA8;}
+[data-theme="dark"] #bibLire .bib-verset.actif .bib-xref{color:#8FD0F5;}
