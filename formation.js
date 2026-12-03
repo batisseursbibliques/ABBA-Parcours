@@ -1219,8 +1219,8 @@ async function ouvrirBilanPlan(sv, idx, slot) {
     <p class="eyebrow">Bilan de ma journée</p>
     <textarea id="bpBilan" class="text-input" rows="4" style="width:100%;resize:vertical;" placeholder="Comment s'est passée ma journée ? Ce que j'ai accompli, ce qui a été difficile…">${esc(prev.bilan)}</textarea>
     <p class="eyebrow" style="margin-top:14px;">Ce que je veux faire demain</p>
-    <p class="settings-hint">Une chose par ligne : chaque ligne deviendra une tâche à cocher demain.</p>
-    <textarea id="bpPlan" class="text-input" rows="4" style="width:100%;resize:vertical;" placeholder="Ex.&#10;Appeler le frère Michel&#10;Préparer l'enseignement du dimanche">${esc(prev.lignes.join("\n"))}</textarea>
+    <p class="settings-hint">Une chose par ligne : chaque ligne deviendra une tâche à cocher demain. Écris l’heure à la fin (ex. « nourrir les volailles, 7h30 ») : la tâche prendra cette heure, avec un rappel 15 minutes avant.</p>
+    <textarea id="bpPlan" class="text-input" rows="4" style="width:100%;resize:vertical;" placeholder="Ex.&#10;Nourrir les volailles, 7h30&#10;Appeler le frère Michel, 10h&#10;Préparer l'enseignement du dimanche">${esc(prev.lignes.join("\n"))}</textarea>
     <p class="auth-error" id="bpErr"></p>
     <button type="button" class="btn-primary full" id="bpSave">Enregistrer mon bilan et mon plan</button>
     <button type="button" class="link-btn" id="bpCancel">Fermer</button>
@@ -1236,7 +1236,7 @@ async function ouvrirBilanPlan(sv, idx, slot) {
       const r = await S().saveBilanPlan(st.user.uid, date, bilan, lignes);
       if (!deja) { try { await suiviTick(`${key}|${idx}|${slot}`, true); } catch (e) {} }
       box.innerHTML = `<h3>✅ C'est enregistré</h3>
-        <p>Ton bilan et ton plan sont enregistrés dans <strong>ABBA Life, onglet Agenda</strong>.${r.nb ? ` ${r.nb === 1 ? "Ta tâche" : "Tes " + r.nb + " tâches"} de demain ${r.nb === 1 ? "t'attend" : "t'attendent"} dans ton agenda.` : ""} La case « Bilan du soir » est cochée.</p>
+        <p>Ton bilan et ton plan sont enregistrés dans <strong>ABBA Life, onglet Agenda</strong>.${r.nb ? ` ${r.nb === 1 ? "Ta tâche" : "Tes " + r.nb + " tâches"} de demain ${r.nb === 1 ? "t'attend" : "t'attendent"} dans ton agenda.` : ""}${r.avecRappel ? ` ${r.avecRappel === 1 ? "Elle a" : r.avecRappel + " ont"} une heure et un rappel 15 minutes avant. Ouvre ABBA Life une fois : c'est là que les rappels se programment sur ton téléphone.` : ""} La case « Bilan du soir » est cochée.</p>
         <a class="btn-primary full" style="display:block;text-align:center;text-decoration:none;" href="https://batisseursbibliques.org/abba-life/">Ouvrir ABBA Life →</a>
         <button type="button" class="link-btn" id="bpOk">Fermer</button>`;
       $("bpOk").addEventListener("click", fermer);

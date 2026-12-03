@@ -933,6 +933,25 @@ async function deleteNote(uid, id) { await deleteDoc(doc(db, "users", uid, "note
    tâches du lendemain dans users/{uid}/priv/agenda (source « plan », planSourceDate = date du bilan). */
 const _pad = (n) => String(n).padStart(2, "0");
 const _jourPlus = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); const t = new Date(y, m - 1, d + n); return `${t.getFullYear()}-${_pad(t.getMonth() + 1)}-${_pad(t.getDate())}`; };
+/* Heure écrite dans une ligne du plan (« nourrir les volailles, 7h30 ») : la tâche prend cette heure, avec un rappel 15 min avant.
+   Même règle que dans ABBA Life > Agenda. Formes comprises : 7h, 7h30, 7 h 30, 07:30, 19h, 7h30 du soir, 7pm, 7:30 am. */
+function extraireHeure(ligne) {
+  const re = /(?<![\w:.,])([01]?\d|2[0-3])\s*(?:h|:)\s*([0-5]\d)?(?!\d)(?:\s*(am|pm|du matin|du soir|de l['’]apr[eè]s-midi))?|(?<![\w:.,])(1[0-2]|0?[1-9])\s*(am|pm)\b/i;
+  const m = re.exec(ligne);
+  if (!m) return { title: ligne, time: "" };
+  let h = Number(m[1] !== undefined ? m[1] : m[4]);
+  const mn = m[2] ? Number(m[2]) : 0;
+  const suf = String(m[3] || m[5] || "").toLowerCase();
+  if (/pm|soir|apr/.test(suf) && h < 12) h += 12;
+  if (/^am$|matin/.test(suf) && h === 12) h = 0;
+  const time = String(h).padStart(2, "0") + ":" + String(mn).padStart(2, "0");
+  const avant = ligne.slice(0, m.index).replace(/(^|\s)(à partir de|à|a|vers|dès|de|at)\s*$/i, "$1");
+  const apres = ligne.slice(m.index + m[0].length).replace(/^\s*(?:à|a|-|–|jusqu['’]à)\s*(?:[01]?\d|2[0-3])\s*(?:h|:)\s*(?:[0-5]\d)?(?!\d)/i, "");
+  let title = (avant + " " + apres).replace(/\s+/g, " ").trim();
+  title = title.replace(/^[\s,;:\-–(@]+|[\s,;:\-–(@]+$/g, "").replace(/\s+(à|a|vers|at|dès|a partir de|à partir de)$/i, "").replace(/[\s,;:\-–(@]+$/g, "").trim();
+  return { title: title || ligne, time };
+}
+const heureEcrite = (time) => { const [h, m] = time.split(":"); return Number(h) + "h" + (m === "00" ? "" : m); };
 async function loadBilanPlan(uid, date) {
   let bilan = "", lignes = [];
   try {
@@ -941,7 +960,7 @@ async function loadBilanPlan(uid, date) {
   } catch (e) { console.error("loadBilan:", e); }
   try {
     const a = await lireDoc(doc(db, "users", uid, "priv", "agenda"));
-    if (a.exists()) lignes = (a.data().tasks || []).filter((t) => t.planSourceDate === date).map((t) => t.title);
+    if (a.exists()) lignes = (a.data().tasks || []).filter((t) => t.planSourceDate === date).map((t) => t.title + (t.time ? ", " + heureEcrite(t.time) : ""));
   } catch (e) { console.error("loadPlan:", e); }
   return { bilan, lignes };
 }
@@ -951,13 +970,18 @@ async function saveBilanPlan(uid, date, bilan, lignes) {
   const aSnap = await getDocFromServer(aRef);
   const tasks = (aSnap.exists() ? (aSnap.data().tasks || []) : []).filter((t) => t.planSourceDate !== date);
   const demain = _jourPlus(date, 1), t0 = Date.now();
-  lignes.forEach((titre, i) => tasks.push({ id: "ag_" + (t0 + i) + "_" + Math.random().toString(36).slice(2, 7), title: titre, date: demain, time: "", done: false, source: "plan", planSourceDate: date }));
+  let avecRappel = 0;
+  lignes.forEach((ligne, i) => {
+    const { title, time } = extraireHeure(ligne);
+    if (time) avecRappel++;
+    tasks.push({ id: "ag_" + (t0 + i) + "_" + Math.random().toString(36).slice(2, 7), title, date: demain, time, done: false, source: "plan", planSourceDate: date, ...(time ? { rappel: 15 } : {}) });
+  });
   const mRef = doc(db, "users", uid, "months", date.slice(0, 7));
   const mSnap = await getDocFromServer(mRef);
   if (mSnap.exists()) await setDoc(mRef, { journal: { [date]: { bilan } } }, { merge: true });
   else await setDoc(mRef, { spiritual: {}, journal: { [date]: { bilan } }, transactions: [], reserves: {} });
   await setDoc(aRef, { tasks });
-  return { nb: lignes.length };
+  return { nb: lignes.length, avecRappel };
 }
 
 window.AbbaSync = {
