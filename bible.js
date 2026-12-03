@@ -530,7 +530,8 @@ function squelette() {
       <p class="small bib-credit" id="bibCredit"></p>
     </div>
     <div id="bibChercher" hidden></div>
-    <div id="bibPlan" hidden></div>`;
+    <div id="bibPlan" hidden></div>
+    <p class="small bib-plans-lien" id="bibPlansLien" hidden><a class="link-btn" href="https://batisseursbibliques.org/abba-life/">📅 ${T("Autres plans de lecture (à ton rythme) → ABBA Life", "Other reading plans (at your own pace) → ABBA Life")}</a></p>`;
   majOnglets();
 }
 // Hauteur de l'en-tête de l'application : la barre de la Bible se colle juste en dessous quand on fait défiler
@@ -547,6 +548,7 @@ function majOnglets() {
   ajusterHaut();
   $("bibChercher").hidden = S.vue !== "chercher";
   if ($("bibPlan")) $("bibPlan").hidden = S.vue !== "plan";
+  if ($("bibPlansLien")) $("bibPlansLien").hidden = S.vue !== "plan";
 }
 function optionsSelect(liste, courant) {
   return liste.map(([val, lib]) => `<option value="${esc(val)}"${String(val) === String(courant) ? " selected" : ""}>${esc(lib)}</option>`).join("");

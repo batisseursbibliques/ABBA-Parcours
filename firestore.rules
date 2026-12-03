@@ -169,6 +169,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Plans de lecture proposés par le PPV (copie déposée par la synchronisation depuis Gestion). Lecture pour tout compte connecté.
+    match /plans_modeles/{id} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
     match /config/{doc} {
       allow read: if request.auth != null && doc != 'solidarite';
       // La checklist spirituelle de Life ne se modifie que par le coordinateur principal (PPV)
