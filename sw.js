@@ -1,6 +1,6 @@
 // Parcours Bâtisseur — service worker
-// Principe : le réseau d'abord (toujours la dernière version quand il y a du réseau),
-// le cache en secours (lecture hors ligne). Plus de version « figée » sur le téléphone.
+// Principe : la copie du téléphone d'abord (ouverture rapide, même avec un réseau faible ou absent),
+// revérifiée en arrière-plan au plus toutes les 6 heures ; l'app propose « Nouvelle version prête » si quelque chose a changé.
 const CACHE = "abba-parcours-v170";
 // Mémoire des leçons : séparée et NON vidée à chaque mise à jour (≈ 1,4 Mo téléchargés une seule fois, pour ménager les forfaits mobiles).
 const CACHE_CONTENU = "abba-parcours-contenu";
@@ -11,13 +11,15 @@ const SDK = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js",
 ];
+// Gros fichiers rarement utilisés (certificats, PDF) : téléchargés en arrière-plan une fois l'app ouverte, jamais pendant l'installation.
+const LOURDS = ["./vendor/jspdf.umd.min.js", "./vendor/qrcode.js", "./cachet.png", "./signature.png", "./fond.jpg", "./fond-certificat.jpg"];
 const ASSETS = [
   "./", "./index.html", "./style.css", "./app.js", "./sync.js", "./formation.js", "./rappelsExo.js", "./whatsapp.js", "./telephone.js", "./bible.js", "./lecture.js", "./notes.js", "./paiements.js", "./profil.js", "./geo.js", "./voixNative.js",
   "./firebase-config.js", "./attestation.js", "./coordinateurs.js", "./reseau.js", "./i18n.js", "./lang/en.json", "./manifest.json", "./confidentialite.html", "./logo.png",
   "./icon-192.png", "./icon-512.png",
   // Tout le reste de l'application (certificats, exports, réponses, images, bibliothèques PDF) : rien ne doit manquer hors connexion.
   "./livraison.js", "./reponses.js", "./reponses.html", "./certificat.html", "./export.html", "./verifier.html",
-  "./vendor/jspdf.umd.min.js", "./vendor/qrcode.js", "./cachet.png", "./signature.png", "./fond.jpg", "./fond-certificat.jpg", "/bible/index.json", "/fonts/playball-latin.woff2", "/fonts/playball-latin-ext.woff2", "/fonts/playball-vietnamese.woff2",
+  "/bible/index.json", "/fonts/playball-latin.woff2", "/fonts/playball-latin-ext.woff2", "/fonts/playball-vietnamese.woff2",
   "/abba-batisseur/habillage.css", "/abba-batisseur/habillage.js", "/abba-batisseur/barre.js", "/abba-batisseur/retour.js", "/abba-batisseur/guide.js", "/abba-batisseur/guide-data.js", "/abba-batisseur/fond-accueil.webp",
   // La bibliothèque Firebase elle-même (fichiers versionnés) : indispensable pour que l'app puisse démarrer SANS connexion.
   ...SDK,
@@ -28,7 +30,7 @@ const prendre = (c, u) => fetch(new Request(u, { cache: "reload" })).then((r) =>
 self.addEventListener("install", (e) => {
   e.waitUntil(
     Promise.all([
-      caches.open(CACHE).then((c) => Promise.all(ASSETS.map((u) => prendre(c, u)))),
+      caches.open(CACHE).then((c) => Promise.all(ASSETS.map((u) => c.match(u).then((hit) => (hit ? null : prendre(c, u)))))), // seulement ce qui manque
       // Leçons : on ne télécharge que celles qui manquent encore (jamais deux fois).
       caches.open(CACHE_CONTENU).then((c) => Promise.all(CONTENU.map((u) => c.match(u).then((hit) => (hit ? null : prendre(c, u)))))),
     ]).then(() => self.skipWaiting())
@@ -38,34 +40,106 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== CACHE_CONTENU).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("abba-parcours-") && k !== CACHE && k !== CACHE_CONTENU).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-// Le réseau d'abord (toujours la dernière version), le cache en secours : hors ligne, ou si le réseau met plus de 6 secondes.
-function reseauPuisCache(req, nomCache) {
-  const ouvert = caches.open(nomCache);
-  const reseau = fetch(new Request(req, { cache: "no-cache" })).then((res) => {
-    if (res && res.ok && res.type !== "opaque") { const copie = res.clone(); ouvert.then((c) => c.put(req, copie)); }
+// ── Ouverture rapide ────────────────────────────────────────────────────────────────────────────
+// Les fichiers de l'app sont servis d'abord depuis la copie gardée dans le téléphone : instantané, même avec un réseau
+// faible ou absent. Ils sont revérifiés en arrière-plan au plus toutes les 6 heures (par petits lots, sans gêner l'affichage) ;
+// si l'un a changé, l'app propose « Nouvelle version prête ».
+const META = "abba-meta-parcours";
+const INTERVALLE = 6 * 60 * 60 * 1000;
+let verifEnCours = false, verifPlanifiee = false;
+
+async function derniereVerif() {
+  try { const r = await (await caches.open(META)).match("/__verif"); return r ? Number(await r.text()) || 0 : 0; } catch (e) { return 0; }
+}
+async function noterVerif() { try { await (await caches.open(META)).put("/__verif", new Response(String(Date.now()))); } catch (e) {} }
+async function prevenir() {
+  try { (await self.clients.matchAll({ type: "window" })).forEach((c) => c.postMessage({ type: "nouvelle-version" })); } catch (e) {}
+}
+function connexionLente() {
+  const c = self.navigator && self.navigator.connection;
+  return !!c && (!!c.saveData || /2g$/.test(c.effectiveType || ""));
+}
+// Remet un fichier à jour dans le cache ; renvoie true si son contenu a changé par rapport à la copie précédente.
+async function revalider(cache, u) {
+  try {
+    const ancien = await cache.match(u);
+    const res = await fetch(new Request(u, { cache: "no-cache" }));
+    if (!res || !res.ok || res.type === "opaque") return false;
+    let change = false;
+    if (ancien) {
+      const e1 = ancien.headers.get("etag"), e2 = res.headers.get("etag");
+      change = e1 && e2 ? e1 !== e2 : ancien.headers.get("content-length") !== res.headers.get("content-length");
+    }
+    await cache.put(u, res);
+    return !!ancien && change;
+  } catch (e) { return false; }
+}
+// listes : [{ nom: nom du cache, urls: [...], lourd: true pour les gros fichiers rarement utilisés }]
+async function verifierTout(listes, force) {
+  if (verifEnCours) return;
+  if (!force && Date.now() - (await derniereVerif()) < INTERVALLE) return;
+  verifEnCours = true;
+  let change = false;
+  try {
+    for (const { nom, urls, lourd } of listes) {
+      if (lourd && connexionLente()) continue; // les gros fichiers attendront une meilleure connexion
+      const cache = await caches.open(nom);
+      for (let i = 0; i < urls.length; i += 3) {
+        const lot = await Promise.all(urls.slice(i, i + 3).map(async (u) => (await revalider(cache, u)) && !/\.(png|jpe?g|webp|woff2?)(\?|$)/.test(u)));
+        if (lot.some(Boolean)) change = true;
+      }
+    }
+    await noterVerif();
+  } finally { verifEnCours = false; }
+  if (change) await prevenir();
+}
+// À chaque fichier servi : si la dernière vérification date de plus de 6 h, on la lance 8 secondes plus tard.
+function planifier(e) {
+  if (verifEnCours || verifPlanifiee) return;
+  verifPlanifiee = true;
+  e.waitUntil(
+    derniereVerif()
+      .then((t) => (Date.now() - t < INTERVALLE ? null : new Promise((r) => setTimeout(r, 8000)).then(() => verifierTout(listes(), false))))
+      .catch(() => {})
+      .then(() => { verifPlanifiee = false; })
+  );
+}
+// La copie du téléphone d'abord ; le réseau seulement si le fichier n'y est pas encore.
+async function cacheDabord(req, nomCache) {
+  const nav = req.mode === "navigate";
+  const cache = await caches.open(nomCache);
+  const hit = await cache.match(req, nav ? { ignoreSearch: true } : undefined);
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res && res.ok && res.type !== "opaque") cache.put(req, res.clone());
     return res;
-  });
-  const secours = () => ouvert.then((c) => c.match(req)).then((hit) => hit || caches.match(req))
-    .then((hit) => hit || (req.mode === "navigate" ? caches.match("./index.html") : null)).then((hit) => hit || reseau);
-  const delai = new Promise((resolve) => setTimeout(() => resolve(secours()), 6000));
-  return Promise.race([reseau.catch(secours), delai]);
+  } catch (err) {
+    const secours = (await caches.match(req)) || (nav ? await caches.match("./index.html") : null);
+    return secours || Response.error();
+  }
 }
 
-/* « Tout télécharger » : demandé par l'application à chaque ouverture avec réseau.
-   On revalide chaque fichier (très léger si rien n'a changé) et on récupère ce qui manque, y compris les leçons en anglais. */
-const revalider = (c, u) => fetch(new Request(u, { cache: "no-cache" })).then((r) => (r.ok && r.type !== "opaque" ? c.put(u, r) : null)).catch(() => null);
-async function toutPrendre(anglais) {
-  const [c, k] = await Promise.all([caches.open(CACHE), caches.open(CACHE_CONTENU)]);
+// Fichiers surveillés : leçons (mémoire séparée), fichiers de l'app, puis les gros fichiers (seulement si la connexion le permet).
+function listes(anglais) {
   const contenus = CONTENU.concat(anglais ? CONTENU.map((u) => u.replace("./content/", "./content/en/")) : []);
-  const lots = [[k, contenus], [c, ASSETS.filter((u) => !u.startsWith("https://"))]];
-  for (const [cache, liste] of lots) {
-    for (let i = 0; i < liste.length; i += 6) await Promise.all(liste.slice(i, i + 6).map((u) => revalider(cache, u)));
-  }
+  return [
+    { nom: CACHE_CONTENU, urls: contenus },
+    { nom: CACHE, urls: ASSETS.filter((u) => !u.startsWith("https://")) },
+    { nom: CACHE, urls: LOURDS, lourd: true },
+  ];
+}
+/* « Tout télécharger » : demandé par l'application à l'ouverture et au retour du réseau. Le service worker ne le fait réellement
+   qu'une fois toutes les 6 heures (sauf si l'anglais est demandé et que les leçons anglaises manquent encore). */
+async function toutPrendre(anglais) {
+  let force = false;
+  if (anglais) { const k = await caches.open(CACHE_CONTENU); force = !(await k.match(CONTENU[0].replace("./content/", "./content/en/"))); }
+  return verifierTout(listes(anglais), force);
 }
 self.addEventListener("message", (e) => {
   if (e.data && e.data.type === "tout-telecharger") e.waitUntil(toutPrendre(!!e.data.anglais));
@@ -83,8 +157,10 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return; // vraies requêtes Firebase / Google : le navigateur gère
   // Les livres de la Bible sont gardés dans la base du téléphone (IndexedDB) par l'application : pas de double copie ici
   if (url.pathname.startsWith("/bible/") && url.pathname !== "/bible/index.json") return;
-  // Leçons : mémoire séparée, mise à jour dès qu'il y a du réseau.
-  e.respondWith(reseauPuisCache(req, url.pathname.includes("/content/") ? CACHE_CONTENU : CACHE));
+  if (req.headers.has("range")) return; // lecture audio/vidéo par morceaux : le navigateur s'en charge
+  planifier(e);
+  // Leçons : mémoire séparée.
+  e.respondWith(cacheDabord(req, url.pathname.includes("/content/") ? CACHE_CONTENU : CACHE));
 });
 
 
