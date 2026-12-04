@@ -1,7 +1,7 @@
 // Parcours Bâtisseur — service worker
 // Principe : la copie du téléphone d'abord (ouverture rapide, même avec un réseau faible ou absent),
 // revérifiée en arrière-plan au plus toutes les 6 heures ; l'app propose « Nouvelle version prête » si quelque chose a changé.
-const CACHE = "abba-parcours-v179";
+const CACHE = "abba-parcours-v180";
 // Mémoire des leçons : séparée et NON vidée à chaque mise à jour (≈ 1,4 Mo téléchargés une seule fois, pour ménager les forfaits mobiles).
 const CACHE_CONTENU = "abba-parcours-contenu";
 const CONTENU = ["autoeval", "charte", "declaration", "m01", "m02", "m03", "m04", "m05", "m06", "m07", "m08", "m09", "m10", "m11", "m12", "m13", "m14", "m14b", "mbti-profils", "zones-exercices", "plans/index", "plans/nt-180"].map((n) => "./content/" + n + ".json");
@@ -14,7 +14,7 @@ const SDK = [
 // Gros fichiers rarement utilisés (certificats, PDF) : téléchargés en arrière-plan une fois l'app ouverte, jamais pendant l'installation.
 const LOURDS = ["./vendor/jspdf.umd.min.js", "./vendor/qrcode.js", "./cachet.png", "./signature.png", "./fond.jpg", "./fond-certificat.jpg"];
 const ASSETS = [
-  "./", "./index.html", "./style.css", "./app.js", "./sync.js", "./formation.js", "./rappelsExo.js", "./whatsapp.js", "./telephone.js", "./bible.js", "./lecture.js", "./notes.js", "./paiements.js", "./profil.js", "./geo.js", "./voixNative.js",
+  "./", "./index.html", "./style.css", "./app.js", "./sync.js", "./formation.js", "./rappelsExo.js", "./whatsapp.js", "./telephone.js", "./bible.js", "./lecture.js", "./notes.js", "./fenetres.js", "./paiements.js", "./profil.js", "./geo.js", "./voixNative.js",
   "./firebase-config.js", "./attestation.js", "./coordinateurs.js", "./reseau.js", "./i18n.js", "./lang/en.json", "./manifest.json", "./confidentialite.html", "./logo.png",
   "./icon-192.png", "./icon-512.png",
   // Tout le reste de l'application (certificats, exports, réponses, images, bibliothèques PDF) : rien ne doit manquer hors connexion.

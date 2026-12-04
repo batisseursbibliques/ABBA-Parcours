@@ -1195,3 +1195,11 @@ body.en-bible .bib-progres>div{background:linear-gradient(90deg,#C9A227,#8F1738)
 /* ---------- Fond papyrus clair partout (les blancs deviennent crème ; la Bible garde son papyrus plus soutenu ; mode sombre inchangé) ----------
    Les champs où l'on écrit restent très clairs, pour bien lire ce qu'on tape. */
 html:not([data-theme="dark"]) body:not(.en-bible) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select:not(.tts-rate)){background-color:#FFFDF6;}   /* la liste de vitesse du lecteur audio garde son fond translucide (texte blanc) */
+
+/* ---------- Boutons flottants (✏️ notes + bulle guide) : discrets au repos, cachés quand une fenêtre est ouverte ---------- */
+#noteBtn,#abba-guide-btn{opacity:.45;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 1px 4px rgba(0,0,0,.2)!important;transition:opacity .5s ease .8s,transform .2s ease,bottom .2s ease!important;}
+#noteBtn{background:var(--gold)!important;}
+#noteBtn.on{background:var(--navy)!important;}
+#abba-guide-btn{background:var(--hab-fonce,#14246b)!important;border-width:1px!important;}
+#noteBtn:active,#abba-guide-btn:active,#noteBtn:focus-visible,#abba-guide-btn:focus-visible{opacity:1;transition:opacity .08s ease!important;}
+html.fenetre-ouverte #noteBtn,html.fenetre-ouverte #abba-guide-btn{opacity:0!important;pointer-events:none!important;transform:scale(.85);transition:opacity .15s ease,transform .15s ease!important;}
