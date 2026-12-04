@@ -836,5 +836,10 @@
 "Une action possible": "A possible action",
 "Vérification impossible pour l'instant": "Unable to check right now",
 "Ta connexion est trop faible pour vérifier ton accès. Ton accès n'est pas perdu : réessaie dans un instant.": "Your connection is too weak to check your access. Your access is not lost: please try again in a moment.",
-"Réessayer": "Try again"
+"Réessayer": "Try again",
+"Paragraphe précédent": "Previous paragraph",
+"Paragraphe suivant": "Next paragraph",
+"Touche un paragraphe pour lire à partir de là.": "Tap a paragraph to read from there.",
+"🔊 Reprendre où j'étais ({0} %)": "🔊 Resume where I stopped ({0} %)",
+"↺ Du début": "↺ From the start"
 }

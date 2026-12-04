@@ -1110,8 +1110,8 @@ function ttsNatifLire() {
   lireNatif({
     textes: TTS.chunks.map((c) => c.t), depuis: TTS.i, vitesse: TTS.rate, titre: TTS.title || "ABBA Parcours", details: "ABBA Parcours",
     langue: window.I18N && window.I18N.lang === "en" ? "en" : "fr",
-    onIndex: (i) => { if (tok !== TTS.tok) return; TTS.i = i; ttsHighlight(true); },
-    onFin: () => { if (tok !== TTS.tok) return; TTS.state = "stop"; TTS.id = null; wakeRelease(); updateTtsUi(); },
+    onIndex: (i) => { if (tok !== TTS.tok) return; TTS.i = i; ttsHighlight(true); ttsPosNoter(); },
+    onFin: () => { if (tok !== TTS.tok) return; ttsPosOublier(TTS.id); TTS.state = "stop"; TTS.id = null; wakeRelease(); updateTtsUi(); },
     onPause: (i) => { if (tok !== TTS.tok) return; TTS.tok++; if (i >= 0) TTS.i = i; TTS.state = "pause"; updateTtsUi(); },
     onErreur: (m) => { TTS.msg = m; updateTtsUi(); },
   }).catch((e) => { TTS.msg = (e && e.message) || "Lecture impossible."; TTS.state = "pause"; updateTtsUi(); });
@@ -1119,8 +1119,8 @@ function ttsNatifLire() {
 function ttsSpeakNext() {
   if (TTS.state !== "play") return;
   if (estNatif()) { ttsNatifLire(); return; }
-  if (TTS.i >= TTS.chunks.length) { TTS.state = "stop"; TTS.id = null; wakeRelease(); updateTtsUi(); return; }
-  ttsHighlight(true);
+  if (TTS.i >= TTS.chunks.length) { ttsPosOublier(TTS.id); TTS.state = "stop"; TTS.id = null; wakeRelease(); updateTtsUi(); return; }
+  ttsHighlight(true); ttsPosNoter();
   const tok = TTS.tok, u = new SpeechSynthesisUtterance(TTS.chunks[TTS.i].t);
   u.lang = window.I18N ? window.I18N.speechLang() : "fr-FR"; u.rate = TTS.rate;
   const v = ttsVoice(); if (v) u.voice = v;
@@ -1136,11 +1136,54 @@ function ttsText(id) {
   const c = st.content[mid], l = c && (c.lecons || []).find((x) => x.id === lid);
   return l ? l.titre + ". " + htmlToSpeech(l.html) : "";
 }
-function ttsPlay(id) {
+/* ---------- Reprendre la lecture : position retenue par leçon, sauts de paragraphe, toucher un paragraphe ----------
+   La position (numéro du morceau lu) est gardée sur le téléphone pour chaque leçon, charte ou déclaration : si la lecture s'arrête
+   (pause oubliée, écran éteint, application fermée), « Reprendre où j'étais » repart de là. Une courte empreinte du texte vérifie
+   que la leçon n'a pas changé entre-temps (sinon la lecture repart du début). */
+const TTS_POS_CLE = "abba_tts_pos";
+function ttsPosLire() { try { return JSON.parse(localStorage.getItem(TTS_POS_CLE) || "{}") || {}; } catch (e) { return {}; } }
+function ttsPosEcrire(o) { try { localStorage.setItem(TTS_POS_CLE, JSON.stringify(o)); } catch (e) { /* stockage plein : sans gravité */ } }
+function ttsPosNoter() {   // appelée à chaque nouveau morceau lu
+  if (!TTS.id || !TTS.chunks.length || TTS.i < 3 || TTS.i >= TTS.chunks.length - 1) return;
+  const o = ttsPosLire(), now = Date.now();
+  o[TTS.id] = { i: TTS.i, n: TTS.chunks.length, k: TTS.chunks[TTS.i].t.slice(0, 40), t: now };
+  Object.keys(o).forEach((k) => { if (now - (o[k].t || 0) > 30 * 864e5) delete o[k]; });   // oublie ce qui date de plus de 30 jours
+  const ks = Object.keys(o); if (ks.length > 40) ks.sort((a, b) => o[a].t - o[b].t).slice(0, ks.length - 40).forEach((k) => delete o[k]);
+  ttsPosEcrire(o);
+}
+function ttsPosOublier(id) { if (!id) return; const o = ttsPosLire(); if (o[id]) { delete o[id]; ttsPosEcrire(o); } }
+function ttsPosDe(id) { const p = ttsPosLire()[id]; return p && p.i >= 3 && p.n > 0 ? p : null; }
+// Sauts : un « paragraphe » = tous les morceaux d'un même bloc du texte (titre, paragraphe, puce)
+const ttsCle = (ch, j) => (ch[j].b >= 0 ? ch[j].b : -1 - j);
+function ttsDebutBloc(ch, j) { const k = ttsCle(ch, j); while (j > 0 && ttsCle(ch, j - 1) === k) j--; return j; }
+function ttsIdxPrec(ch, i) { const d = ttsDebutBloc(ch, i); return i > d ? d : d > 0 ? ttsDebutBloc(ch, d - 1) : 0; }   // début du paragraphe en cours, sinon du précédent
+function ttsIdxSuiv(ch, i) { const k = ttsCle(ch, i); let j = i + 1; while (j < ch.length && ttsCle(ch, j) === k) j++; return j < ch.length ? j : -1; }
+function ttsAller(n) {
+  if (!TTS.id || TTS.state === "stop" || !TTS.chunks.length || n < 0 || n >= TTS.chunks.length) return;
+  TTS.freeze = 0; TTS.tok++; TTS.i = n; webCancel();
+  if (TTS.state === "play") ttsSpeakNext(); else { ttsHighlight(true); ttsPosNoter(); }   // en pause : la lecture reprendra à ce paragraphe
+}
+function ttsPrec() { if (TTS.id) ttsAller(ttsIdxPrec(TTS.chunks, Math.min(TTS.i, TTS.chunks.length - 1))); }
+function ttsSuiv() { if (!TTS.id) return; const j = ttsIdxSuiv(TTS.chunks, Math.min(TTS.i, TTS.chunks.length - 1)); if (j >= 0) ttsAller(j); }
+// Toucher un paragraphe pendant la lecture (ou la pause) : la lecture continue à partir de là
+function ttsToucher(e) {
+  if (!TTS.id || TTS.state === "stop" || !TTS.chunks.length) return;
+  if (e.target.closest("a,button,summary,input,textarea,select,label,.vref,.vref-all,[data-tts]")) return;
+  if (window.getSelection && String(window.getSelection())) return;
+  const cont = ttsContainer(TTS.id); if (!cont) return;
+  const el = e.target.closest(BLOC_SEL); if (!el || !cont.contains(el)) return;
+  const k = ttsBlocks(cont).indexOf(el); if (k < 0) return;
+  let j = TTS.chunks.findIndex((c) => c.b === k);
+  if (j < 0) j = TTS.chunks.findIndex((c) => c.b > k);   // bloc sans texte propre : on prend le suivant
+  if (j >= 0) ttsAller(j);
+}
+function ttsPlay(id, reprise) {
   if (!ttsOk()) return;
   ttsStop(false);
   window.dispatchEvent(new Event("abba:voix-lecon")); // la Bible lue à voix haute s'arrête
   TTS.tok++; TTS.id = id; TTS.msg = ""; TTS.chunks = ttsBuildChunks(id); TTS.i = 0; TTS.state = "play"; TTS.freeze = 0;
+  const pos = reprise ? ttsPosDe(id) : null;   // « Reprendre où j'étais » : seulement si la leçon n'a pas changé
+  if (pos && TTS.chunks[pos.i] && TTS.chunks[pos.i].t.slice(0, 40) === pos.k) TTS.i = pos.i; else if (!reprise) ttsPosOublier(id);
   if (id === "decl") TTS.title = "Ma déclaration"; else if (id.startsWith("charte:")) TTS.title = "Charte du Bâtisseur"; else { const [, mid, lid] = id.split(":"); const c = st.content[mid], l = c && (c.lecons || []).find((x) => x.id === lid); TTS.title = l ? l.titre : "Leçon"; }
   if (estIOS() && !estNatif()) TTS.msg = "Sur iPhone, la lecture s'arrête quand l'écran s'éteint ou quand on quitte l'application ; elle reprendra ici à votre retour.";
   updateTtsUi(); ttsSpeakNext(); wakeAcquire();
@@ -1159,13 +1202,17 @@ function wakeRelease() { if (wakeSentinel) { try { wakeSentinel.release(); } cat
 function ttsBar(id) {
   if (!ttsOk()) return '<p class="small">La lecture à voix haute n\'est pas disponible sur cet appareil.</p>';
   const active = TTS.id === id && TTS.state !== "stop";
-  return active ? '<span class="small">🔊 Lecture en cours : les commandes restent en bas de l\'écran</span>'
-    : `<button class="btn-secondary btn-compact" data-tts="play" data-id="${id}">🔊 Écouter</button>`;
+  if (active) return '<span class="small">🔊 Lecture en cours : les commandes restent en bas de l\'écran</span><br><span class="small">Touche un paragraphe pour lire à partir de là.</span>';
+  const pos = ttsPosDe(id);
+  if (pos) { const pct = Math.min(99, Math.max(1, Math.round((pos.i / pos.n) * 100))); return `<button class="btn-secondary btn-compact" data-tts="play" data-id="${id}" data-from="reprise">🔊 Reprendre où j'étais (${pct} %)</button> <button class="btn-secondary btn-compact" data-tts="play" data-id="${id}">↺ Du début</button>`; }
+  return `<button class="btn-secondary btn-compact" data-tts="play" data-id="${id}">🔊 Écouter</button>`;
 }
 function ttsMiniHtml() {
   const playing = TTS.state === "play";
   return `<button type="button" class="tts-mini-t" data-tts="goto" title="Revenir au texte lu">🔊 ${esc(TTS.title || "Lecture")} ↗</button>
+    <button class="tts-btn" data-tts="prev" aria-label="Paragraphe précédent" title="Paragraphe précédent">⏮</button>
     <button class="tts-btn" data-tts="${playing ? "pause" : "resume"}" aria-label="${playing ? "Pause" : "Reprendre"}">${playing ? "⏸" : "▶"}</button>
+    <button class="tts-btn" data-tts="next" aria-label="Paragraphe suivant" title="Paragraphe suivant">⏭</button>
     <button class="tts-btn" data-tts="stop" aria-label="Arrêter">⏹</button>
     <select class="tts-rate" data-tts="rate" aria-label="Vitesse">${[[0.85, "Lent"], [1, "Normal"], [1.15, "Rapide"]].map(([v, l]) => `<option value="${v}" ${TTS.rate === v ? "selected" : ""}>${l}</option>`).join("")}</select>
     ${wakeOk() ? `<button class="tts-btn ${TTS.wake ? "on" : ""}" data-tts="wake" aria-label="Garder l'écran allumé" title="Garder l'écran allumé">☀</button>` : ""}
@@ -1185,7 +1232,9 @@ function ttsEvent(e) {
   if (e.type !== "click") return;
   if (a === "goto") { ttsGoto(); return; }
   if (a === "wake") { TTS.wake = !TTS.wake; localStorage.setItem("abba_tts_wake", TTS.wake ? "1" : "0"); if (TTS.wake) wakeAcquire(); else wakeRelease(); updateTtsUi(); return; }
-  if (a === "play") ttsPlay(b.dataset.id); else if (a === "pause") ttsPause(); else if (a === "resume") ttsResume(); else if (a === "stop") ttsStop();
+  if (a === "prev") { ttsPrec(); return; }
+  if (a === "next") { ttsSuiv(); return; }
+  if (a === "play") ttsPlay(b.dataset.id, b.dataset.from === "reprise"); else if (a === "pause") ttsPause(); else if (a === "resume") ttsResume(); else if (a === "stop") ttsStop();
 }
 
 /* ---------- Déclaration principale (onglet « Déclaration ») ---------- */
@@ -2201,7 +2250,7 @@ function boot() {
   mini.addEventListener("click", ttsEvent); mini.addEventListener("change", ttsEvent);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wakeAcquire(); });
   const dr = $("declRoot");
-  if (dr) { dr.addEventListener("click", declAction); dr.addEventListener("click", ttsEvent); dr.addEventListener("change", ttsEvent); }
+  if (dr) { dr.addEventListener("click", declAction); dr.addEventListener("click", ttsEvent); dr.addEventListener("click", ttsToucher); dr.addEventListener("change", ttsEvent); }
   if (dt) dt.addEventListener("click", declAction);
   const di = $("dashIndispo");
   if (di) { di.addEventListener("click", indAction); di.addEventListener("change", indChange); }
@@ -2244,6 +2293,7 @@ function boot() {
     render(); window.scrollTo(0, 0);
   });
   root.addEventListener("click", ttsEvent);
+  root.addEventListener("click", ttsToucher);
   root.addEventListener("change", ttsEvent);
   window.addEventListener("pagehide", () => ttsStop(false));
   window.addEventListener("abba:voix-bible", () => ttsStop(true));
