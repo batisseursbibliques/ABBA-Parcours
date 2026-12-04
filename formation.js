@@ -1377,11 +1377,11 @@ async function suiviTick(attr, checked) {
     } catch (e) { /* sans gravité : Ma journée est déjà à jour */ }
   }
 }
-// Correspondance entre les cases de « Ma journée » et la checklist d'ABBA Life (prière matin/après-midi/soir, lecture biblique du jour).
-// Le bilan du soir n'a pas de case dans Life : son texte est déjà partagé (Agenda).
+// Rôle de chaque case de « Ma journée » dans la checklist d'ABBA Life (les vraies cases sont retrouvées par leur intitulé, voir sync.js).
+// « Bilan du soir et plan du lendemain » coche à la fois « Bilan du jour » et « Plan du lendemain » dans Life.
 function idCaseLife(label) {
   const l = String(label).toLowerCase();
-  if (/bilan/.test(l)) return null;
+  if (/bilan/.test(l)) return "bilan";
   if (/pri[eè]re/.test(l)) return /matin/.test(l) ? "p1" : /midi|apr[eè]s/.test(l) ? "p2" : /soir/.test(l) ? "p3" : null;
   if (/bible|lecture/.test(l)) return "e1";
   return null;

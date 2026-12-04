@@ -986,9 +986,34 @@ async function saveBilanPlan(uid, date, bilan, lignes) {
 
 /* ---------- « Ma journée » (Parcours) → checklist spirituelle d'ABBA Life ----------
    Une case cochée dans Ma journée est cochée en même temps dans ABBA Life (mêmes données : users/{uid}/months/AAAA-MM, spiritual.{date}.{case}).
-   Fusion ciblée (merge) : seule cette case change, rien d'autre n'est touché ; fonctionne aussi hors connexion (envoyé au retour du réseau). */
-async function cocherDansLife(uid, date, idCase, valeur) {
-  await setDoc(doc(db, "users", uid, "months", date.slice(0, 7)), { spiritual: { [date]: { [idCase]: !!valeur } } }, { merge: true });
+   Les cases de Life sont retrouvées par leur intitulé dans la checklist partagée (config/checklist, modifiable par le PPV), pas par un numéro fixe :
+   si le PPV renomme ou ajoute une case, le lien continue de marcher. Fusion ciblée (merge) : seules ces cases changent ; fonctionne aussi hors connexion. */
+const _MOTIFS_LIFE = {
+  p1: (l) => /pri[eè]re/.test(l) && /matin/.test(l),
+  p2: (l) => /pri[eè]re/.test(l) && /(midi|apr[eè]s)/.test(l),
+  p3: (l) => /pri[eè]re/.test(l) && /soir/.test(l),
+  e1: (l) => /bible/.test(l) && /(lecture|lire|lu)/.test(l),
+  bilan: (l) => /bilan/.test(l) || (/plan/.test(l) && /(lendemain|demain)/.test(l)),   // « Bilan du jour » et « Plan du lendemain » : deux cases dans Life, une seule dans Ma journée
+};
+const _DEFAUT_LIFE = { p1: ["p1"], p2: ["p2"], p3: ["p3"], e1: ["e1"] };   // numéros de base de la checklist, si elle ne peut pas être lue
+let _checklistLife = null;
+async function _casesLife() {
+  if (_checklistLife) return _checklistLife;
+  try {
+    const s = await lireDoc(doc(db, "config", "checklist"));
+    if (s.exists()) { const out = []; ((s.data() || {}).categories || []).forEach((c) => (c.items || []).forEach((i) => out.push(i))); if (out.length) _checklistLife = out; }
+  } catch (e) { console.error("checklist Life:", e); }
+  return _checklistLife || [];
+}
+async function cocherDansLife(uid, date, role, valeur) {
+  const motif = _MOTIFS_LIFE[role];
+  if (!motif) return 0;
+  let ids = (await _casesLife()).filter((i) => motif(String(i.label || "").toLowerCase())).map((i) => i.id);
+  if (!ids.length) ids = _DEFAUT_LIFE[role] || [];
+  if (!ids.length) return 0;
+  const patch = {}; ids.forEach((id) => { patch[id] = !!valeur; });
+  await setDoc(doc(db, "users", uid, "months", date.slice(0, 7)), { spiritual: { [date]: patch } }, { merge: true });
+  return ids.length;
 }
 
 window.AbbaSync = {
