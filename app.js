@@ -703,7 +703,7 @@ const ALERTES_WA = [
 ];
 const THEMES_WA = ["Parcours", "Lecture biblique", "Exercices sur plusieurs jours", "Déclaration et journée"];
 function lienRappelWhatsApp(r, coordNom) {
-  const num = numWhatsApp(r.telephone);
+  const num = numWhatsApp(r.whatsapp || r.telephone);
   if (!num) return "";
   const groupes = {};
   (r.alertes || []).forEach((al) => { for (const [re, theme, fn] of ALERTES_WA) { const m = al.match(re); if (m) { (groupes[theme] = groupes[theme] || []).push(fn(m)); break; } } });
@@ -755,6 +755,7 @@ function detailEleve(r) {
   const a = r.a;
   if (!a) return "<p class=\"settings-hint\">Données indisponibles.</p>";
   let h = `<p style="margin:0 0 8px;"><button type="button" class="btn-secondary" data-fiche="${escC(r.uid)}" data-nom="${escC(r.nom || r.email || "")}">📍 Fiche de contact</button></p>`;
+  if (r.whatsapp) h += `<p class="small" style="margin:0 0 8px;"><strong>WhatsApp</strong> : ${escC(String(r.whatsapp).startsWith("+") ? formaterTel(r.whatsapp) : r.whatsapp)} <em>(c'est ce numéro que le bouton WhatsApp utilise)</em></p>`;
   if (r.mbti || r.donsSpirituels) h += `<p class="small">${r.mbti ? "<strong>MBTI</strong> : " + escC(r.mbti) : ""}${r.mbti && r.donsSpirituels ? " · " : ""}${r.donsSpirituels ? "<strong>Dons spirituels</strong> : " + escC(r.donsSpirituels) : ""}</p>`;
   const fait = a.modules.filter(m => m.started || m.complete);
   if (!fait.length) h += `<p class="small">Aucun module commencé.</p>`;
@@ -795,6 +796,7 @@ async function renderCoordModules() {
         r.modulesFaits = r.a.valides; r.modulesTotal = r.a.total;
         r.declPct7 = r.a.decl && r.a.decl.tot ? Math.round((r.a.decl.ok / r.a.decl.tot) * 100) : undefined;
       } else { r.modulesFaits = 0; r.modulesTotal = 0; }
+      try { const ct = await window.AbbaSync.getContact(r.uid); r.whatsapp = String((ct && ct.whatsapp) || "").trim(); } catch (e) { r.whatsapp = ""; }   // numéro WhatsApp donné par la personne : il passe avant son numéro principal
       r.alertes = alertesDe(r);
     }));
     rows.sort((x, y) => (y.modulesFaits || 0) - (x.modulesFaits || 0) || ((y.a && y.a.lastMs) || 0) - ((x.a && x.a.lastMs) || 0));
@@ -884,7 +886,7 @@ async function renderCoordModules() {
           const lien = lienRappelWhatsApp(r, prenomDe((CURRENT_PROFILE && CURRENT_PROFILE.prenom) || (CURRENT_USER && CURRENT_USER.displayName) || ""));
           const bouton = lien
             ? `<br><a class="btn-secondary" href="${escC(lien)}" target="_blank" rel="noopener" style="display:inline-block;margin:6px 0 4px;padding:6px 12px;font-size:13px;text-decoration:none;">💬 Écrire sur WhatsApp</a>`
-            : (r.telephone ? "" : `<br><span class="settings-hint">Pas de numéro enregistré</span>`);
+            : ((r.whatsapp || r.telephone) ? "" : `<br><span class="settings-hint">Pas de numéro enregistré</span>`);
           return `<p class="small"><strong>${escC(r.nom || r.email)}</strong> — ${r.alertes.map(escC).join(" · ")}${bouton}</p>`;
         }).join("")
       : `<p class="settings-hint">Rien à signaler pour l'instant ✓</p>`;
@@ -2479,7 +2481,8 @@ window.accValider = async (seulement) => {
   // 4) Compte rendu — si l'accès vient d'être accordé, on propose d'avertir la personne par WhatsApp
   let blocWA = "";
   if (nouveau) {
-    const num = numWhatsApp(e.telephone || (ACC.lien && ACC.lien.telephone) || ""), pr = prenomDe(accNom(e));
+    let waDonne = ""; try { const ct = await S.getContact(u); waDonne = String((ct && ct.whatsapp) || "").trim(); } catch (er) { /* on retombe sur le numéro principal */ }
+    const num = numWhatsApp(waDonne || e.telephone || (ACC.lien && ACC.lien.telephone) || ""), pr = prenomDe(accNom(e));
     // Parcours avec paiement : la Charte ne s'ouvre qu'après le premier versement (un cinquième du tarif)
     const pp = plan.paiement, dejaPaye = ACC.compte ? Number(ACC.compte.paye || 0) : 0;
     const avecPaiement = !!(pp && pp.total > 0 && dejaPaye + pp.verse < Math.ceil(pp.total / 5));

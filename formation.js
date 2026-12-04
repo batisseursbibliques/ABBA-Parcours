@@ -2024,8 +2024,9 @@ function messageCorrection(r, status) {
   else fin = "\nTu as terminé tous les modules du Parcours. Félicitations !";
   return `${entete} Ta fiche du ${mod} a été corrigée et validée.${fin}`;
 }
-function proposerWhatsApp(r, status) {
-  const num = numWhatsApp(r.tel);
+async function proposerWhatsApp(r, status) {
+  let wa = ""; try { const ct = await S().getContact(r.uid); wa = String((ct && ct.whatsapp) || "").trim(); } catch (e) { /* le correcteur peut ne pas avoir accès : on garde le numéro principal */ }
+  const num = numWhatsApp(wa || r.tel);
   if (!num) { st.msg = (status === "validated" ? "Fiche validée." : "Fiche renvoyée.") + " Pas de numéro WhatsApp enregistré pour cet étudiant : prévenez-le autrement."; render(); return; }
   const ancien = document.getElementById("waProposition"); if (ancien) ancien.remove();
   const prenom = prenomDe(r.nom), lien = lienWhatsApp(num, messageCorrection(r, status));
