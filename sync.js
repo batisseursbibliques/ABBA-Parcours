@@ -984,8 +984,15 @@ async function saveBilanPlan(uid, date, bilan, lignes) {
   return { nb: lignes.length, avecRappel };
 }
 
+/* ---------- « Ma journée » (Parcours) → checklist spirituelle d'ABBA Life ----------
+   Une case cochée dans Ma journée est cochée en même temps dans ABBA Life (mêmes données : users/{uid}/months/AAAA-MM, spiritual.{date}.{case}).
+   Fusion ciblée (merge) : seule cette case change, rien d'autre n'est touché ; fonctionne aussi hors connexion (envoyé au retour du réseau). */
+async function cocherDansLife(uid, date, idCase, valeur) {
+  await setDoc(doc(db, "users", uid, "months", date.slice(0, 7)), { spiritual: { [date]: { [idCase]: !!valeur } } }, { merge: true });
+}
+
 window.AbbaSync = {
-  loadBilanPlan, saveBilanPlan,
+  cocherDansLife, loadBilanPlan, saveBilanPlan,
   watchNotes, addNote, updateNote, deleteNote,
   loadBibleMetas, loadBibleLivre,
   isAdminEmail,

@@ -1369,6 +1369,22 @@ async function suiviTick(attr, checked) {
   if (checked) set.add(Number(i)); else set.delete(Number(i));
   done[d] = Array.from(set).sort();
   await S().updateSuivi(st.user.uid, key, { done });
+  // « Ma journée » : la case est aussi cochée (ou décochée) dans la checklist d'ABBA Life, le jour même seulement
+  if (key === JOUR_KEY) {
+    try {
+      const id = idCaseLife((sv.labels || JOUR_LABELS)[Number(i)] || "");
+      if (id && dayIndex(sv.start) === Number(d)) S().cocherDansLife(st.user.uid, todayStr(), id, !!checked).catch((e) => console.error("Life:", e));
+    } catch (e) { /* sans gravité : Ma journée est déjà à jour */ }
+  }
+}
+// Correspondance entre les cases de « Ma journée » et la checklist d'ABBA Life (prière matin/après-midi/soir, lecture biblique du jour).
+// Le bilan du soir n'a pas de case dans Life : son texte est déjà partagé (Agenda).
+function idCaseLife(label) {
+  const l = String(label).toLowerCase();
+  if (/bilan/.test(l)) return null;
+  if (/pri[eè]re/.test(l)) return /matin/.test(l) ? "p1" : /midi|apr[eè]s/.test(l) ? "p2" : /soir/.test(l) ? "p3" : null;
+  if (/bible|lecture/.test(l)) return "e1";
+  return null;
 }
 async function suiviNote(attr, val) {
   const [key, d] = attr.split("|"), sv = st.suivis[key];
