@@ -1,7 +1,7 @@
 // Parcours Bâtisseur — service worker
 // Principe : la copie du téléphone d'abord (ouverture rapide, même avec un réseau faible ou absent),
 // revérifiée en arrière-plan au plus toutes les 6 heures ; l'app propose « Nouvelle version prête » si quelque chose a changé.
-const CACHE = "abba-parcours-v180";
+const CACHE = "abba-parcours-v181";
 // Mémoire des leçons : séparée et NON vidée à chaque mise à jour (≈ 1,4 Mo téléchargés une seule fois, pour ménager les forfaits mobiles).
 const CACHE_CONTENU = "abba-parcours-contenu";
 const CONTENU = ["autoeval", "charte", "declaration", "m01", "m02", "m03", "m04", "m05", "m06", "m07", "m08", "m09", "m10", "m11", "m12", "m13", "m14", "m14b", "mbti-profils", "zones-exercices", "plans/index", "plans/nt-180"].map((n) => "./content/" + n + ".json");
@@ -19,7 +19,7 @@ const ASSETS = [
   "./icon-192.png", "./icon-512.png",
   // Tout le reste de l'application (certificats, exports, réponses, images, bibliothèques PDF) : rien ne doit manquer hors connexion.
   "./livraison.js", "./reponses.js", "./reponses.html", "./certificat.html", "./export.html", "./verifier.html",
-  "/bible/index.json", "/fonts/playball-latin.woff2", "/fonts/playball-latin-ext.woff2", "/fonts/playball-vietnamese.woff2",
+  "/bible/index.json", "/fonts/playball-latin.woff2", "/fonts/playball-latin-ext.woff2", "/fonts/playball-vietnamese.woff2", "/fonts/lora-latin-400-normal.woff2", "/fonts/lora-latin-700-normal.woff2", "/fonts/lora-latin-ext-400-normal.woff2", "/fonts/lora-latin-ext-700-normal.woff2", "/fonts/lora-vietnamese-400-normal.woff2", "/fonts/lora-vietnamese-700-normal.woff2", "/fonts/open-sans-latin-400-normal.woff2", "/fonts/open-sans-latin-700-normal.woff2", "/fonts/open-sans-latin-ext-400-normal.woff2", "/fonts/open-sans-latin-ext-700-normal.woff2", "/fonts/open-sans-vietnamese-400-normal.woff2", "/fonts/open-sans-vietnamese-700-normal.woff2",
   "/abba-batisseur/habillage.css", "/abba-batisseur/habillage.js", "/abba-batisseur/barre.js", "/abba-batisseur/retour.js", "/abba-batisseur/guide.js", "/abba-batisseur/guide-data.js", "/abba-batisseur/fond-accueil.webp",
   // La bibliothèque Firebase elle-même (fichiers versionnés) : indispensable pour que l'app puisse démarrer SANS connexion.
   ...SDK,

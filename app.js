@@ -2372,7 +2372,7 @@ function accRendre() {
     h += `<p class="eyebrow" style="margin-top:14px;">Correcteur</p>`;
     h += ACC.correcteurs.length
       ? `<select class="text-input" id="accCorr"><option value="">— aucun pour l'instant —</option>${ACC.correcteurs.map((k) => `<option value="${escC(k.email)}" ${cur === k.email ? "selected" : ""}>${escC(k.nom || k.email)}</option>`).join("")}</select>`
-      : `<p class="settings-hint">Aucun correcteur n'existe encore : ajoutes-en un dans Parcours, « Gestion des correcteurs et des étudiants ».</p>`;
+      : `<p class="settings-hint">Aucun correcteur n'existe encore : ajoutes-en dans Coordination, « Gestion des correcteurs et des étudiants ».</p>`;
   }
   if (RIGHTS.paiements && (nouveau || c)) {
     const mode = c && total === 0 ? "zero" : c && total < 5000 ? "reduit" : "normal";

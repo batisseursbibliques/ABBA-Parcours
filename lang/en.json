@@ -841,5 +841,16 @@
 "Paragraphe suivant": "Next paragraph",
 "Touche un paragraphe pour lire à partir de là.": "Tap a paragraph to read from there.",
 "🔊 Reprendre où j'étais ({0} %)": "🔊 Resume where I stopped ({0} %)",
-"↺ Du début": "↺ From the start"
+"↺ Du début": "↺ From the start",
+"Correction": "Review",
+"📋 Fiches en attente": "📋 Sheets waiting",
+"💬 Messages des étudiants": "💬 Student messages",
+"👥 Étudiants suivis": "👥 Students followed",
+"🗓 Indisponibilités signalées": "🗓 Reported unavailability",
+"⏳ Fiches chez d’autres correcteurs": "⏳ Sheets with other reviewers",
+"✅ Déjà traitées": "✅ Already processed",
+"✅ Aucune fiche en attente.": "✅ No sheet waiting.",
+"Aucun message n’attend ta réponse.": "No message is waiting for your reply.",
+"Rien de traité pour l’instant.": "Nothing processed yet.",
+"Voir plus": "See more"
 }

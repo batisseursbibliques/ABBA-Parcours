@@ -51,7 +51,7 @@ const st = {
   meta: {}, prog: {}, parcours: [], lien: null, profile: {}, suivis: {}, focus: null, openEx: {}, tasksOpen: false, zp: { plan: {}, content: null, open: {} }, decl: null, mbti: null, mbtiLoading: false, openMbti: false, binome: { pair: null, last: "" }, loaded: { prog: false, meta: false },
   content: {}, view: { mod: null, step: "lecture" },
   cache: {}, msg: "",
-  corr: { open: false, rows: null, loading: false },
+  corr: { open: false, rows: null, loading: false, acc: { attente: true }, nbTraitees: 20 },
   adm: { open: false, correcteurs: [], liens: [], students: [], loaded: false },
   libre: { open: false, q: "", f: "tous", sel: new Set() },
   qcmDraft: {},
@@ -457,7 +457,7 @@ function renderLectureJour() {
   const box = $("dashLecture");
   if (!box) return;
   const L = st.user && window.AbbaLecture && window.AbbaLecture.prochain ? window.AbbaLecture.prochain() : null;
-  if (!L || L.fini) { box.hidden = true; box.innerHTML = ""; return; }
+  if (!L || L.fini) { box.innerHTML = ""; st.jourLec = null; majJour(); return; }
   const nom = (l) => (window.AbbaBible && window.AbbaBible.nom ? window.AbbaBible.nom(l) : "#" + l);
   const puces = (segs) => `<span class="lec-puces">${segs.map((s) => `<button type="button" class="lec-chap" data-lh="lire" data-l="${s.l}" data-c="${s.c}">${esc(nom(s.l))} ${s.c}</button>`).join("")}</span>`;
   const ligneJour = (x) => `<div class="lec-ligne-j"><strong>${TT("Jour", "Day")} ${x.n}</strong> ${puces(x.segs)}<button type="button" class="btn-secondary" data-lh="fait" data-j="${x.n}">✓ ${TT("J’ai lu", "I have read")}</button></div>`;
@@ -487,9 +487,29 @@ function renderLectureJour() {
       ${L.suivant ? `<p class="small">${TT("Si tu veux avancer :", "If you want to get ahead:")}</p>${ligneJour(L.suivant)}` : ""}
       <div class="fm-nav"><button type="button" class="btn-secondary" data-lh="plan">${TT("Voir le calendrier", "See the calendar")}</button></div>`;
   }
-  box.hidden = false;
-  box.className = `card lec-carte lec-${classe}`;
-  box.innerHTML = `<details class="lec-acc"${st.lecOuvert ? " open" : ""}><summary><span class="lec-puce-etat"></span><span class="lec-ligne">${titre}</span></summary><div class="lec-corps">${corps}</div></details>`;
+  st.jourLec = { classe, titre };
+  box.innerHTML = `<div class="jour-sec jour-sec-lec lec-${classe}"><p class="jour-sec-t"><span class="lec-puce-etat"></span><span>${titre}</span></p><div class="lec-corps">${corps}</div></div>`;
+  majJour();
+}
+/* Carte unique « Tâches du jour » : lecture du jour + exercices, accordéon sur place */
+function majJour() {
+  const car = $("dashJour");
+  if (!car) return;
+  const lec = st.jourLec || null, nT = st.jourN || 0, retardT = !!st.jourRetard;
+  if (!lec && !nT) { car.hidden = true; return; }
+  const lecAFaire = !!lec && lec.classe !== "ok";
+  const n = nT + (lecAFaire ? 1 : 0);
+  const rouge = retardT || (lec && lec.classe === "rouge");
+  const etat = n === 0 ? "ok" : rouge ? "rouge" : "orange";
+  car.hidden = false;
+  car.className = `card jour-carte jour-${etat}${n > 0 && !st.jourVu ? " jour-neuf" : ""}`;
+  const t = $("jourTitre"), b = $("jourBadge");
+  if (t) t.textContent = n === 0 ? (lec ? lec.titre.replace(/<[^>]*>/g, "") : TT("✓ Tout est fait aujourd’hui", "✓ All done today")) : TT("⏰ Tâches du jour", "⏰ Today’s tasks") + (rouge ? TT(" · ⚠ en retard", " · ⚠ behind") : "");
+  if (b) { b.textContent = n; b.hidden = n === 0; }
+  const corps = $("jourCorps"), head = $("jourHead");
+  if (corps) corps.hidden = !st.jourOuvert;
+  if (head) head.setAttribute("aria-expanded", st.jourOuvert ? "true" : "false");
+  car.classList.toggle("open", !!st.jourOuvert);
 }
 function renderTermine() {
   const box = $("dashTermine");
@@ -532,23 +552,21 @@ function render() {
   ttsRestore();
   const root = $("formationRoot");
   if (!root) return;
-  if (!st.user) { root.innerHTML = ""; return; }
+  if (!st.user) { root.innerHTML = ""; renderCorrEtGestion(); return; }
   let h = "";
   if (isBlocked()) h += renderBlocked();
   else if (st.view.mod === "autoeval") h += renderAutoeval();
   else if (st.view.mod === "charte") h += renderCharte();
   else if (st.view.mod) h += renderModuleView();
   else h += renderNotices() + renderModuleList();
-  if (st.isCorrecteur || can("corrections")) h += renderCorrCard();
-  if (can("corrections")) h += renderAdminCard();
-  if (can("suivi")) h += renderLibreCard();
   root.innerHTML = h;
+  renderCorrEtGestion();
   ttsRestore();
   if (st.msg) { const m = root.querySelector(".fm-msg"); if (m) setTimeout(() => { st.msg = ""; if (m.parentNode) m.remove(); }, 4000); }
   if (st.view.mod && !st.content[st.view.mod]) loadContent(st.view.mod).then(render);
   if (st.focus) { const el = document.getElementById("ex-" + st.focus); if (el) { st.focus = null; setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 60); } }
   ouvrirModuleDepuisLien();
-  if (st.corr.open && st.corr.rows == null && !st.corr.loading) loadCorrections();
+  if ((st.isCorrecteur || can("corrections")) && st.corr.rows == null && !st.corr.loading) loadCorrections();
   if ((st.adm.open || st.libre.open) && !st.adm.loaded) loadAdmin();
 }
 
@@ -936,6 +954,8 @@ async function onClick(e) {
     if (act === "fiche-save") return saveFiche(false);
     if (act === "fiche-send") return saveFiche(true);
     if (act === "corr-toggle") { st.corr.open = !st.corr.open; if (st.corr.open) st.corr.rows = null; render(); return; }
+    if (act === "corr-acc") { const id = b.dataset.id; const cur = id in st.corr.acc ? st.corr.acc[id] : id === "attente"; st.corr.acc[id] = !cur; renderCorrEtGestion(); return; }
+    if (act === "corr-plus") { st.corr.nbTraitees = (st.corr.nbTraitees || 20) + 20; renderCorrEtGestion(); return; }
     if (act === "corr-refresh") { st.corr.rows = null; render(); return; }
     if (act === "corr-review") return reviewFromUi(b);
     if (act === "adm-toggle") { st.adm.open = !st.adm.open; render(); return; }
@@ -1488,11 +1508,10 @@ function renderTasks() {
   if (!box) return;
   planifierRappelsExo();
   const tasks = st.user ? tasksToday() : [];
-  if (!tasks.length) { box.innerHTML = ""; box.style.display = "none"; return; }
-  box.style.display = "";
-  const open = st.tasksOpen, anyLate = tasks.some((t) => t.late.length);
-  let h = `<div class="dash-tasks ${open ? "open" : ""}"><button class="dash-tasks-head" data-act="tasks-toggle"><span>⏰ Tâches à accomplir aujourd'hui <b>${tasks.length}</b>${anyLate ? ' <em>⚠ en retard</em>' : ""}</span><span>${open ? "▾" : "▸"}</span></button>`;
-  if (open) {
+  st.jourN = tasks.length; st.jourRetard = tasks.some((t) => t.late.length);
+  if (!tasks.length) { box.innerHTML = ""; majJour(); return; }
+  let h = `<div class="dash-tasks open"><p class="jour-sec-t jour-sec-ex">${TT("Exercices du jour","Today’s exercises")}</p>`;
+  {
     h += tasks.map((t) =>
       `<div class="dash-task"><div class="dash-task-t"><strong>${esc(t.sv.titre)}</strong>
         <small>${isPerm(t.key) ? "Aujourd'hui" : t.per <= t.sv.jours ? `${t.pas > 1 ? "Semaine" : "Jour"} ${t.per}/${t.sv.jours}` : "À rattraper"}${t.todo.length ? " · à faire : " + esc(t.todo.join(", ")) : ""}</small>
@@ -1501,6 +1520,7 @@ function renderTasks() {
         <div class="dash-task-b">${isPerm(t.key) ? (t.sv.labels || []).map((lb, i) => ((t.sv.done || {})[String(t.per)] || []).includes(i) ? "" : `<button class="btn-secondary" data-decl="tick" data-key="${t.key}" data-slot="${i}">✓ ${esc(lb)}</button>`).join("") : ""}<button class="btn-primary" data-act="task-open" data-sk="${esc(t.key)}">Ouvrir</button></div></div>`).join("");
   }
   box.innerHTML = h + "</div>";
+  majJour();
 }
 
 /* ---------- Parcours terminé : sortie du suivi et mode révision privé ---------- */
@@ -1856,26 +1876,46 @@ function renderCorrTableau(pend) {
   }
   return h + "</div>";
 }
-function renderCorrCard() {
-  let h = `<div class="card"><button class="fm-acc" data-act="corr-toggle"><span class="eyebrow">Corrections</span><span>${st.corr.open ? "▾" : "▸"}</span></button>`;
-  if (!st.corr.open) return h + "</div>";
-  h += '<button class="btn-secondary" data-act="corr-refresh">Actualiser</button>';
-  if (st.corr.rows == null) return h + '<p class="settings-hint">Chargement…</p></div>';
-  const pend = st.corr.rows.filter((r) => r.doc.ficheStatus === "submitted" && r.mine);
-  const autres = st.corr.rows.filter((r) => r.doc.ficheStatus === "submitted" && !r.mine);
-  h += renderCorrTableau(pend);
-  h += renderCorrMessages();
-  if (!pend.length) h += '<p class="settings-hint">Aucune fiche en attente.</p>';
-  const inds = st.corr.ind || [];
-  if (inds.length) h += '<p class="eyebrow" style="margin-top:12px;">Indisponibilités signalées</p>' + inds.map((v) => `<div class="ind-item"><p><strong>${esc(v.nom)}</strong> — ${esc(indQuand(v))}</p><p class="small">${esc(v.motif || "")}</p>${v.vu ? '<p class="small">✓ Pris en compte</p>' : `<button class="btn-secondary" data-act="ind-vu" data-uid="${v.uid}" data-id="${v.id}">Pris en compte</button>`}</div>`).join("");
-  pend.forEach((r, i) => { h += renderCorrRow(r, i); });
-  if (autres.length) {   // vue de suivi du coordinateur : on voit où en est la fiche, sans pouvoir l'ouvrir ni la corriger
-    h += `<p class="eyebrow" style="margin-top:14px;">Fiches chez d'autres correcteurs (${autres.length})</p><p class="settings-hint">Suivi seulement : la correction appartient au correcteur désigné.</p>`
-      + autres.map((r) => { const j = toMs(r.doc.submittedAt) ? Math.floor((Date.now() - toMs(r.doc.submittedAt)) / 86400000) : null; return `<p class="small">⏳ ${esc(r.nom)} — ${esc(modTitle(MODULES.find((m) => m.id === r.mid)))} · chez <strong>${esc(r.correcteurNom || "—")}</strong>${j !== null ? " · en attente depuis " + j + " jour(s)" : ""}</p>`; }).join("");
-  }
-  const hist = st.corr.rows.filter((r) => r.doc.ficheStatus !== "submitted");
-  if (hist.length) h += '<p class="eyebrow" style="margin-top:14px;">Déjà traitées</p>' + hist.map((r) => `<p class="small">${esc(r.nom)} — ${esc(modTitle(MODULES.find((m) => m.id === r.mid)))} : ${statusLabel(r.doc.ficheStatus)}</p>`).join("");
-  return h + "</div>";
+function corrAcc(id, titre, n, corps, ouvertParDefaut) {
+  const open = id in st.corr.acc ? !!st.corr.acc[id] : !!ouvertParDefaut;
+  return `<div class="card card-accord corr-acc"><button type="button" class="fm-acc" data-act="corr-acc" data-id="${id}"><span class="eyebrow">${titre}${n === null || n === undefined ? "" : ` <span class="corr-n">${n}</span>`}</span><span>${open ? "▾" : "▸"}</span></button>${open ? `<div class="corr-acc-corps">${corps}</div>` : ""}</div>`;
+}
+function renderCorrPanel() {
+  if (st.corr.rows == null) return `<p class="settings-hint">${TT("Chargement…", "Loading…")}</p>`;
+  const rows = st.corr.rows;
+  const pend = rows.filter((r) => r.doc.ficheStatus === "submitted" && r.mine);
+  const autres = rows.filter((r) => r.doc.ficheStatus === "submitted" && !r.mine);
+  const hist = rows.filter((r) => r.doc.ficheStatus !== "submitted");
+  const th = st.corr.threads || [], inds = st.corr.ind || [], nEl = (st.corr.eleves || []).length;
+  let h = "";
+  // 1. Fiches en attente (ouvert par défaut : c'est le travail)
+  let c1 = pend.length ? pend.map((r, i) => renderCorrRow(r, i)).join("") : '<p class="settings-hint">✅ Aucune fiche en attente.</p>';
+  h += corrAcc("attente", "📋 Fiches en attente", pend.length, c1, true);
+  // 2. Messages des étudiants
+  h += corrAcc("messages", "💬 Messages des étudiants", th.length, th.length ? renderCorrMessages() : '<p class="settings-hint">Aucun message n’attend ta réponse.</p>', th.length > 0);
+  // 3. Étudiants suivis (+ à encourager)
+  h += corrAcc("suivis", "👥 Étudiants suivis", nEl, renderCorrTableau(pend), false);
+  // 4. Indisponibilités
+  if (inds.length) h += corrAcc("indispos", "🗓 Indisponibilités signalées", inds.length, inds.map((v) => `<div class="ind-item"><p><strong>${esc(v.nom)}</strong> — ${esc(indQuand(v))}</p><p class="small">${esc(v.motif || "")}</p>${v.vu ? '<p class="small">✓ Pris en compte</p>' : `<button class="btn-secondary" data-act="ind-vu" data-uid="${v.uid}" data-id="${v.id}">Pris en compte</button>`}</div>`).join(""), false);
+  // 5. Fiches chez d'autres correcteurs (vue de suivi du coordinateur)
+  if (autres.length) h += corrAcc("autres", "⏳ Fiches chez d’autres correcteurs", autres.length, '<p class="settings-hint">Suivi seulement : la correction appartient au correcteur désigné.</p>' + autres.map((r) => { const j = toMs(r.doc.submittedAt) ? Math.floor((Date.now() - toMs(r.doc.submittedAt)) / 86400000) : null; return `<p class="small">⏳ ${esc(r.nom)} — ${esc(modTitle(MODULES.find((m) => m.id === r.mid)))} · chez <strong>${esc(r.correcteurNom || "—")}</strong>${j !== null ? " · en attente depuis " + j + " jour(s)" : ""}</p>`; }).join(""), false);
+  // 6. Déjà traitées : déjà en mémoire (aucun rechargement), dessinées seulement à l'ouverture, 20 à la fois
+  const tri = hist.slice().sort((a, b) => (toMs(b.doc.reviewedAt || b.doc.validatedAt || b.doc.updatedAt) || 0) - (toMs(a.doc.reviewedAt || a.doc.validatedAt || a.doc.updatedAt) || 0));
+  const nb = st.corr.nbTraitees || 20;
+  let c6 = tri.length ? tri.slice(0, nb).map((r) => `<p class="small">${esc(r.nom)} — ${esc(modTitle(MODULES.find((m) => m.id === r.mid)))} : ${statusLabel(r.doc.ficheStatus)}</p>`).join("") : '<p class="settings-hint">Rien de traité pour l’instant.</p>';
+  if (tri.length > nb) c6 += `<button type="button" class="btn-secondary" data-act="corr-plus">Voir plus (${tri.length - nb})</button>`;
+  h += corrAcc("traitees", "✅ Déjà traitées", hist.length, c6, false);
+  return h;
+}
+function renderCorrEtGestion() {
+  const estCorr = !!(st.user && (st.isCorrecteur || can("corrections")));
+  document.querySelectorAll(".corr-only").forEach((el) => { el.style.display = estCorr ? "" : "none"; });
+  const cr = $("corrRoot");
+  if (cr) cr.innerHTML = estCorr ? renderCorrPanel() : "";
+  const bd = $("corrBadge");
+  if (bd) { const n = estCorr && st.corr.rows ? st.corr.rows.filter((r) => r.doc.ficheStatus === "submitted" && r.mine).length : 0; bd.textContent = n; bd.hidden = !n; }
+  const gr = $("coordGestionRoot");
+  if (gr) gr.innerHTML = st.user ? ((can("corrections") ? renderAdminCard() : "") + (can("suivi") ? renderLibreCard() : "")) : "";
 }
 async function loadCorrections() {
   st.corr.loading = true;
@@ -1921,7 +1961,7 @@ async function loadCorrections() {
   } catch (e) { st.corr.rows = []; st.msg = "Impossible de charger les fiches : " + e.message; }
   st.corr.loading = false;
   render();
-  for (const r of st.corr.rows) await loadContent(r.mid).then(() => {});
+  for (const r of st.corr.rows.filter((x) => x.doc.ficheStatus === "submitted")) await loadContent(r.mid).then(() => {});
   render();
 }
 function renderCorrRow(r, i) {
@@ -2241,6 +2281,13 @@ function boot() {
   root.addEventListener("change", onChange);
   root.addEventListener("input", onInput);
   root.addEventListener("toggle", (e) => { const d = e.target; if (d && d.dataset && d.dataset.mbti) { st.openMbti = d.open; return; } if (d && d.dataset && d.dataset.ex) { if (d.open) st.openEx[d.dataset.ex] = true; else delete st.openEx[d.dataset.ex]; } }, true);
+  ["corrRoot", "coordGestionRoot", "corrRefreshBtn"].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("click", onClick); el.addEventListener("change", onChange); el.addEventListener("input", onInput);
+  });
+  const tc = document.querySelector('.tab[data-tab="correction"]'), bc = document.querySelector('.bnav-btn[data-tab="correction"]');
+  [tc, bc].forEach((el) => { if (el) el.addEventListener("click", () => { st.corr.open = true; if (st.corr.rows == null && !st.corr.loading && st.user) loadCorrections(); }); });
   const dash = $("dashRing");
   if (dash) dash.addEventListener("click", onClick);
   const dt = $("dashTasks");
@@ -2265,9 +2312,15 @@ function boot() {
   });
   window.addEventListener("abba-lecture-maj", renderLectureJour);
   window.addEventListener("abba-paiement-maj", () => { render(); });
+  try { st.jourVu = localStorage.getItem("abba_jour_vu") === "1"; } catch (e) { st.jourVu = false; }
+  const jh = $("jourHead");
+  if (jh) jh.addEventListener("click", () => {
+    st.jourOuvert = !st.jourOuvert; st.jourVu = true;
+    try { localStorage.setItem("abba_jour_vu", "1"); } catch (e) {}
+    majJour();
+  });
   const dl = $("dashLecture");
   if (dl) {
-    dl.addEventListener("toggle", (e) => { if (e.target.matches && e.target.matches("details.lec-acc")) st.lecOuvert = e.target.open; }, true);
     dl.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-lh]");
       if (!b) return;
