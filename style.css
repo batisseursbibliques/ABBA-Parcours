@@ -1260,3 +1260,17 @@ html.fenetre-ouverte #noteBtn,html.fenetre-ouverte #abba-guide-btn{opacity:0!imp
 :root{--bible-font:"ABBA Serif",Georgia,serif;--bible-px:17px;--bible-lh:1.7;--bible-h3:23px;--bible-h3w:700;}
 html[data-bible-police="sans"]{--bible-font:"ABBA Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--bible-px:16px;--bible-lh:1.65;--bible-h3:21px;--bible-h3w:700;}
 html[data-bible-police="script"]{--bible-font:"ABBA Script",Georgia,serif;--bible-px:18px;--bible-lh:1.6;--bible-h3:27px;--bible-h3w:400;}
+
+/* ===== Ajustements « Tâches du jour » (déc. 2026) ===== */
+.jour-sec-lec.lec-ok .lec-puce-etat{background:#2e7d32;}
+.jour-sec-lec.lec-orange .lec-puce-etat{background:#e08a00;}
+.jour-sec-lec.lec-rouge .lec-puce-etat{background:#c62828;}
+.jour-sec-lec.lec-rouge .jour-sec-t{color:#c62828;}
+.lec-ok-l{margin:2px 0 0;}
+.lien-mini{border:0;background:none;padding:0;font:inherit;font-size:13px;color:var(--navy);text-decoration:underline;cursor:pointer;}
+.jour-corps .dash-tasks .dash-task,.jour-corps .dash-tasks.open .dash-task{display:block;padding:8px 0;margin:0;}
+.jour-corps .dash-tasks.open .dash-task:first-of-type{border-top:1px dashed #E8C98F;}
+.jour-corps .dash-task-t{width:100%;}
+.jour-corps .dash-task-b{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;margin-top:6px;}
+.jour-corps .dash-task-b .btn-secondary,.jour-corps .dash-task-b .btn-primary{white-space:normal;max-width:100%;padding:6px 12px;font-size:13px;}
+.jour-corps .dash-task-t strong{font-size:15px;}

@@ -483,9 +483,7 @@ function renderLectureJour() {
     titre = L.rattrapageAujourdhui
       ? `✓ ${TT("Jour de rattrapage · rien à rattraper", "Catch-up day · nothing to catch up on")}`
       : `✓ ${TT("Lecture du jour faite", "Today’s reading done")}${L.avance > 0 ? ` · ${TT(`${L.avance} jour${pl(L.avance)} d’avance`, `${L.avance} day${pl(L.avance)} ahead`)}` : ""}`;
-    corps = `<p class="small">${TT("Tu es à jour. Bravo !", "You are up to date. Well done!")}</p>
-      ${L.suivant ? `<p class="small">${TT("Si tu veux avancer :", "If you want to get ahead:")}</p>${ligneJour(L.suivant)}` : ""}
-      <div class="fm-nav"><button type="button" class="btn-secondary" data-lh="plan">${TT("Voir le calendrier", "See the calendar")}</button></div>`;
+    corps = `<p class="small lec-ok-l">${TT("Tu es à jour. Bravo !", "You are up to date. Well done!")}${L.suivant ? ` ${TT("Si tu veux avancer :", "If you want to get ahead:")} <button type="button" class="lien-mini" data-lh="plan">${TT("voir le calendrier", "see the calendar")}</button>` : ""}</p>`;
   }
   st.jourLec = { classe, titre };
   box.innerHTML = `<div class="jour-sec jour-sec-lec lec-${classe}"><p class="jour-sec-t"><span class="lec-puce-etat"></span><span>${titre}</span></p><div class="lec-corps">${corps}</div></div>`;
@@ -1514,7 +1512,7 @@ function renderTasks() {
   {
     h += tasks.map((t) =>
       `<div class="dash-task"><div class="dash-task-t"><strong>${esc(t.sv.titre)}</strong>
-        <small>${isPerm(t.key) ? "Aujourd'hui" : t.per <= t.sv.jours ? `${t.pas > 1 ? "Semaine" : "Jour"} ${t.per}/${t.sv.jours}` : "À rattraper"}${t.todo.length ? " · à faire : " + esc(t.todo.join(", ")) : ""}</small>
+        ${isPerm(t.key) ? "" : `<small>${t.per <= t.sv.jours ? `${t.pas > 1 ? "Semaine" : "Jour"} ${t.per}/${t.sv.jours}` : "À rattraper"}${t.todo.length ? " · à faire : " + esc(t.todo.join(", ")) : ""}</small>`}
         ${t.per <= t.sv.jours && (t.sv.cibles || [])[t.per - 1] ? `<small class="cible">👉 ${esc(t.sv.cibles[t.per - 1])}</small>` : ""}
         ${t.late.length ? `<small class="late">⚠ En retard : ${t.late.map((l) => `${t.pas > 1 ? "S" : "J"}${l.d} (${esc(l.miss.join(", "))})`).join(" ; ")}</small>` : ""}</div>
         <div class="dash-task-b">${isPerm(t.key) ? (t.sv.labels || []).map((lb, i) => ((t.sv.done || {})[String(t.per)] || []).includes(i) ? "" : `<button class="btn-secondary" data-decl="tick" data-key="${t.key}" data-slot="${i}">✓ ${esc(lb)}</button>`).join("") : ""}<button class="btn-primary" data-act="task-open" data-sk="${esc(t.key)}">Ouvrir</button></div></div>`).join("");
