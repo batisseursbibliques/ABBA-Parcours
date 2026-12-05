@@ -1274,3 +1274,14 @@ html[data-bible-police="script"]{--bible-font:"ABBA Script",Georgia,serif;--bibl
 .jour-corps .dash-task-b{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;margin-top:6px;}
 .jour-corps .dash-task-b .btn-secondary,.jour-corps .dash-task-b .btn-primary{white-space:normal;max-width:100%;padding:6px 12px;font-size:13px;}
 .jour-corps .dash-task-t strong{font-size:15px;}
+
+/* ===== 📝 devant un verset + fenêtre de la note ===== */
+#bibLire .bib-note{border:0;background:transparent;padding:0 3px 0 0;margin:0 2px 0 0;font-size:.8em;line-height:1;cursor:pointer;vertical-align:baseline;opacity:.9;}
+#noteVerset{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px calc(12px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px));}
+#noteVerset[hidden]{display:none;}
+.nv-carte{width:100%;max-width:520px;max-height:82vh;overflow-y:auto;background:var(--card-bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.nv-tete{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:var(--navy);font-size:16px;}
+.nv-note{border-top:1px solid var(--line);padding:8px 0;}
+.nv-note:first-of-type{border-top:0;}
+#noteVerset textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);resize:vertical;}
+@media (min-width:641px){#noteVerset{align-items:center;}}

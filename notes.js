@@ -42,7 +42,7 @@ function ecouter() {
   if (N.unsub) { try { N.unsub(); } catch (e) {} N.unsub = null; }
   N.notes = []; N.chargees = false;
   if (!N.user || !S() || !S().watchNotes) return;
-  N.unsub = S().watchNotes(N.user.uid, (l) => { N.notes = l; N.chargees = true; majBouton(); if (N.ecran) dessinerEcran(); });
+  N.unsub = S().watchNotes(N.user.uid, (l) => { N.notes = l; N.chargees = true; majBouton(); if (N.ecran) dessinerEcran(); if (NV.ouvert) dessinerVerset(); window.dispatchEvent(new Event("abba-notes-maj")); });
 }
 function surConnexion(u) { N.user = u || null; ecouter(); majBouton(); if (!u) { fermerPanneau(); fermerEcran(); } }
 if (S() && S().watchAuth) S().watchAuth(surConnexion);
@@ -193,5 +193,82 @@ async function surClic(e) {
   } catch (x) { flash(T("Action impossible", "Action not possible")); }
 }
 
+/* ---------- Notes d'un verset : petite fenêtre (lire, modifier, supprimer, ajouter) ---------- */
+const NV = { ouvert: false, l: 0, c: 0, v: 0, edition: null, brouillon: null, ajout: false, texteAjout: "", suppr: null };
+let fv = null;
+const msNote = (n) => (n.creeLe && n.creeLe.toDate ? n.creeLe.toDate().getTime() : Date.now());
+const nomLivreN = (l) => (window.AbbaBible && window.AbbaBible.nom ? window.AbbaBible.nom(l) : "#" + l);
+function estDuVerset(n, l, c, v) { const x = n.ctx || {}; return x.tab === "bible" && Number(x.l) === l && Number(x.c) === c && Number(x.v) === v; }
+function notesDuVerset(l, c, v) { return N.notes.filter((n) => estDuVerset(n, l, c, v)).sort((a, b) => msNote(a) - msNote(b)); }
+function versetsAvecNotes(l, c) {
+  const m = new Map();
+  N.notes.forEach((n) => { const x = n.ctx || {}; if (x.tab === "bible" && Number(x.l) === Number(l) && Number(x.c) === Number(c) && x.v) m.set(Number(x.v), (m.get(Number(x.v)) || 0) + 1); });
+  return m;
+}
+function ouvrirVerset(l, c, v) {
+  if (!N.user) return;
+  creer(); fermerPanneau();
+  Object.assign(NV, { ouvert: true, l: Number(l), c: Number(c), v: Number(v), edition: null, brouillon: null, ajout: false, texteAjout: "", suppr: null });
+  if (!fv) {
+    fv = document.createElement("div"); fv.id = "noteVerset"; document.body.appendChild(fv);
+    fv.addEventListener("click", surClicVerset); fv.addEventListener("input", surSaisieVerset);
+  }
+  fv.hidden = false;
+  document.addEventListener("keydown", echapVerset);
+  dessinerVerset();
+}
+function echapVerset(e) { if (e.key === "Escape") fermerVerset(); }
+function fermerVerset() { NV.ouvert = false; if (fv) fv.hidden = true; document.removeEventListener("keydown", echapVerset); }
+function dessinerVerset() {
+  if (!fv || !NV.ouvert) return;
+  const a = document.activeElement;
+  if (a && fv.contains(a) && a.tagName === "TEXTAREA") return;   // on ne coupe pas quelqu'un qui écrit
+  const liste = notesDuVerset(NV.l, NV.c, NV.v);
+  let h = `<div class="nv-carte" role="dialog" aria-label="${esc(T("Notes du verset", "Verse notes"))}"><div class="nv-tete"><strong>📝 ${esc(nomLivreN(NV.l))} ${NV.c}:${NV.v}</strong><button type="button" class="link-btn" data-nv="fermer" aria-label="${esc(T("Fermer", "Close"))}">✕</button></div>`;
+  liste.forEach((n) => {
+    if (NV.edition === n.id) {
+      h += `<div class="nv-note"><textarea class="note-edit" rows="5" maxlength="${MAX}" data-nve="${esc(n.id)}">${esc(NV.brouillon != null ? NV.brouillon : n.texte)}</textarea>
+        <div class="note-actions"><button type="button" class="btn-primary btn-compact" data-nv="ok" data-id="${esc(n.id)}">${T("Enregistrer", "Save")}</button><button type="button" class="btn-secondary btn-compact" data-nv="annuler">${T("Annuler", "Cancel")}</button></div></div>`;
+    } else {
+      h += `<div class="nv-note"><div class="note-meta"><span>${esc(date(n))}</span></div><p class="note-texte">${esc(n.texte)}</p><div class="note-actions">
+        <button type="button" class="link-btn" data-nv="modifier" data-id="${esc(n.id)}">✏️ ${T("Modifier", "Edit")}</button>`;
+      h += NV.suppr === n.id ? `<span class="note-conf">${T("Supprimer ?", "Delete?")} <button type="button" class="link-btn" data-nv="oui" data-id="${esc(n.id)}">${T("Oui", "Yes")}</button> · <button type="button" class="link-btn" data-nv="non">${T("Non", "No")}</button></span>`
+        : `<button type="button" class="link-btn note-suppr" data-nv="suppr" data-id="${esc(n.id)}">🗑 ${T("Supprimer", "Delete")}</button>`;
+      h += `</div></div>`;
+    }
+  });
+  if (NV.ajout || !liste.length) {
+    h += `<div class="nv-note"><textarea class="note-edit" rows="4" maxlength="${MAX}" data-nva placeholder="${esc(T("Écris ta note sur ce verset…", "Write your note on this verse…"))}">${esc(NV.texteAjout)}</textarea>
+      <div class="note-actions"><button type="button" class="btn-primary btn-compact" data-nv="ajouter">${T("Enregistrer", "Save")}</button>${liste.length ? `<button type="button" class="btn-secondary btn-compact" data-nv="annuler-ajout">${T("Annuler", "Cancel")}</button>` : ""}</div></div>`;
+  } else h += `<div class="note-actions"><button type="button" class="link-btn" data-nv="nouvelle">➕ ${T("Ajouter une note pour ce verset", "Add a note for this verse")}</button></div>`;
+  fv.innerHTML = h + `</div>`;
+}
+function surSaisieVerset(e) { const d = e.target.dataset || {}; if (d.nve) NV.brouillon = e.target.value; else if ("nva" in d) NV.texteAjout = e.target.value; }
+function surClicVerset(e) {
+  if (e.target === fv) { fermerVerset(); return; }   // toucher le fond ferme la fenêtre
+  const b = e.target.closest("[data-nv]"); if (!b) return;
+  const a = b.dataset.nv, id = b.dataset.id, n = N.notes.find((x) => x.id === id);
+  try {
+    if (a === "fermer") fermerVerset();
+    else if (a === "modifier") { NV.edition = id; NV.brouillon = null; dessinerVerset(); }
+    else if (a === "annuler") { NV.edition = null; NV.brouillon = null; dessinerVerset(); }
+    else if (a === "ok" && n) {
+      const t = (NV.brouillon != null ? NV.brouillon : n.texte).trim(); if (!t) return;
+      S().updateNote(N.user.uid, id, { texte: t }).catch(() => {}); NV.edition = null; NV.brouillon = null; flash(T("Note modifiée ✓", "Note updated ✓")); dessinerVerset();
+    }
+    else if (a === "suppr") { NV.suppr = id; dessinerVerset(); }
+    else if (a === "non") { NV.suppr = null; dessinerVerset(); }
+    else if (a === "oui") { NV.suppr = null; S().deleteNote(N.user.uid, id).catch(() => {}); flash(T("Note supprimée", "Note deleted")); dessinerVerset(); }
+    else if (a === "nouvelle") { NV.ajout = true; NV.texteAjout = ""; dessinerVerset(); const t = fv.querySelector("[data-nva]"); if (t) t.focus(); }
+    else if (a === "annuler-ajout") { NV.ajout = false; NV.texteAjout = ""; dessinerVerset(); }
+    else if (a === "ajouter") {
+      const t = (NV.texteAjout || "").trim(); if (!t) return;
+      const ctx = { tab: "bible", label: `${nomLivreN(NV.l)} ${NV.c}:${NV.v}`, l: NV.l, c: NV.c, v: NV.v };
+      S().addNote(N.user.uid, { texte: t, ctx }).catch(() => {});
+      NV.ajout = false; NV.texteAjout = ""; flash(T("Note enregistrée ✓", "Note saved ✓")); dessinerVerset();
+    }
+  } catch (x) { flash(T("Action impossible", "Action not possible")); }
+}
+
 creer();
-window.AbbaNotes = { ouvrir: ouvrirEcran, contexte };
+window.AbbaNotes = { ouvrir: ouvrirEcran, contexte, ouvrirVerset, versetsAvecNotes };
