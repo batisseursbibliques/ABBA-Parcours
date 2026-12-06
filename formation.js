@@ -1315,6 +1315,7 @@ async function ouvrirBilanPlan(sv, idx, slot) {
   });
 }
 
+["copy", "cut", "contextmenu", "dragstart", "selectstart"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.closest && e.target.closest(".decl-text")) e.preventDefault(); }, true));
 async function declAction(e) {
   const pj = e.target.closest("[data-pj]");
   if (pj && st.decl) {
