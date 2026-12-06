@@ -2311,6 +2311,9 @@ function boot() {
   window.addEventListener("abba-lecture-maj", renderLectureJour);
   window.addEventListener("abba-paiement-maj", () => { render(); });
   try { st.jourVu = localStorage.getItem("abba_jour_vu") === "1"; } catch (e) { st.jourVu = false; }
+  // Quand on quitte l'accueil (par « Ouvrir », un onglet, un lien…), la carte « Tâches du jour » se referme : au retour, elle est repliée.
+  const pa = $("panel-accueil");
+  if (pa) new MutationObserver(() => { if (!pa.classList.contains("active") && st.jourOuvert) { st.jourOuvert = false; majJour(); } }).observe(pa, { attributes: true, attributeFilter: ["class"] });
   const jh = $("jourHead");
   if (jh) jh.addEventListener("click", () => {
     st.jourOuvert = !st.jourOuvert; st.jourVu = true;
