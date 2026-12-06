@@ -1436,6 +1436,12 @@ async function suiviTick(attr, checked) {
   if (checked) set.add(Number(i)); else set.delete(Number(i));
   done[d] = Array.from(set).sort();
   await S().updateSuivi(st.user.uid, key, { done });
+  // La déclaration (matin / soir) est aussi cochée dans la checklist d'ABBA Life, le jour même seulement
+  if (key === DECL_KEY) {
+    try {
+      if (dayIndex(sv.start) === Number(d)) S().cocherDansLife(st.user.uid, todayStr(), Number(i) === 0 ? "dm" : "ds", !!checked).catch((e) => console.error("Life:", e));
+    } catch (e) { /* sans gravité */ }
+  }
   // « Ma journée » : la case est aussi cochée (ou décochée) dans la checklist d'ABBA Life, le jour même seulement
   if (key === JOUR_KEY) {
     try {

@@ -993,9 +993,11 @@ const _MOTIFS_LIFE = {
   p2: (l) => /pri[eè]re/.test(l) && /(midi|apr[eè]s)/.test(l),
   p3: (l) => /pri[eè]re/.test(l) && /soir/.test(l),
   e1: (l) => /bible/.test(l) && /(lecture|lire|lu)/.test(l),
+  dm: (l) => /d[ée]claration/.test(l) && /matin/.test(l),   // déclaration d'identité — matin
+  ds: (l) => /d[ée]claration/.test(l) && /soir/.test(l),    // déclaration d'identité — soir
   bilan: (l) => /bilan/.test(l) || (/plan/.test(l) && /(lendemain|demain)/.test(l)),   // « Bilan du jour » et « Plan du lendemain » : deux cases dans Life, une seule dans Ma journée
 };
-const _DEFAUT_LIFE = { p1: ["p1"], p2: ["p2"], p3: ["p3"], e1: ["e1"] };   // numéros de base de la checklist, si elle ne peut pas être lue
+const _DEFAUT_LIFE = { p1: ["p1"], p2: ["p2"], p3: ["p3"], e1: ["e1"], dm: ["d1"], ds: ["d2"] };   // numéros de base de la checklist, si elle ne peut pas être lue
 let _checklistLife = null;
 async function _casesLife() {
   if (_checklistLife) return _checklistLife;
