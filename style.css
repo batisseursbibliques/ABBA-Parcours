@@ -1289,3 +1289,6 @@ html[data-bible-police="script"]{--bible-font:"ABBA Script",Georgia,serif;--bibl
 /* La déclaration ne se copie pas : pas de sélection ni de menu de copie */
 .decl-text,.decl-text *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 @media print{.decl-text{display:none!important;}}
+
+/* Un verset ouvert depuis une note s'affiche par-dessus l'écran des notes */
+body:has(#notesEcran:not([hidden])) .bib-fond, body:has(#noteVerset:not([hidden])) .bib-fond{z-index:95;}
