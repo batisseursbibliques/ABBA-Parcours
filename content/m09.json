@@ -111,26 +111,26 @@
    "e": "À quoi ressemblait ma vie avant, pourquoi j'ai décidé de suivre Jésus, ce que Christ a changé."
   },
   {
-   "q": "Quelles sont les trois étapes de la femme qui avait une perte de sang (Matthieu 9:20-22) ?",
+   "q": "Selon la leçon, quelle est l'origine de la maladie ?",
    "c": [
-    "Elle a vu, pleuré et fui",
-    "Elle a entendu parler de Jésus, elle a cru en lui, elle a marché par sa foi",
-    "Elle a payé, appelé et attendu",
-    "Elle a prié, jeûné et attendu"
+    "Dieu, qui punit ou éprouve pour faire grandir",
+    "Un manque de foi du malade, toujours",
+    "Le hasard, sans aucun lien avec le spirituel",
+    "Le péché et Satan, sans que le malade ait forcément péché lui-même"
    ],
-   "b": 1,
-   "e": "Entendre, croire, agir : c'est le chemin pour prendre sa propre guérison."
+   "b": 3,
+   "e": "La maladie vient du péché et de Satan (Luc 13:10-16 ; Actes 10:38). Cela ne veut pas dire que le malade a péché : Dieu n'est jamais la source de la maladie. Dieu est bon."
   },
   {
-   "q": "Quelles sont les quatre étapes pour administrer la guérison à un malade ?",
+   "q": "Quelles sont les deux étapes pour prendre sa propre guérison ?",
    "c": [
-    "Poser des questions, donner un conseil, partir, oublier",
-    "Réciter, chanter, danser, attendre",
-    "Faire confesser les péchés et prier pour le pardon ; amener le malade à confesser les promesses bibliques ; imposer les mains (huile d'olive si disponible) ; commander dehors le mal et déclarer le malade guéri",
-    "Jeûner, pleurer, veiller, partir"
+    "S'examiner (se repentir s'il y a un péché, rejeter toute culpabilité), puis prendre sa guérison par la foi en déclarant les promesses de Dieu",
+    "Chercher la cause exacte de la maladie, puis la dénoncer",
+    "Arrêter tout traitement médical, puis attendre un signe",
+    "Jeûner plusieurs jours, puis attendre que les symptômes disparaissent"
    ],
-   "b": 2,
-   "e": "C'est un chemin simple, pas un mystère."
+   "b": 0,
+   "e": "On s'examine d'abord, puis on prend sa guérison par la foi, et on continue de déclarer qu'on est guéri même si les symptômes restent (Marc 11:24). Consulter un médecin n'est pas un acte d'incrédulité."
   },
   {
    "q": "Qui peut prier pour les malades, selon Marc 16:17-18 ?",
@@ -228,8 +228,8 @@
   {
    "id": "malades",
    "titre": "Prière pour les malades",
-   "consigne": "Va voir une personne malade et prie pour elle en suivant les quatre étapes de la leçon. Tu y vas obligatoirement à deux : jamais seul(e). Si tu ne connais personne de malade, demande dans ton entourage ou dans ton église : tu trouveras facilement.",
-   "intro_html": "<p><strong>Pour ta sécurité et celle de la personne :</strong></p><ul><li>Va toujours à deux, jamais seul(e). Choisis quelqu’un de confiance : un frère ou une sœur de l’Église, un proche, ton binôme.</li><li>Évite de te retrouver seul(e) dans la pièce avec une personne de l’autre sexe : demande qu’un membre de sa famille reste présent.</li><li>Préviens un responsable ou un proche de l’endroit où tu vas et de l’heure.</li><li>Va chez quelqu’un que ton Église ou ta famille connaît, avec son accord, sans t’imposer.</li><li>La prière ne remplace jamais le médecin : encourage la personne à continuer ses soins.</li></ul><p>Si tu ne peux pas y aller à deux, prie avec la personne par téléphone ou en appel vidéo, ou rencontre-la à l’église.</p>",
+   "consigne": "Va voir une personne malade et prie pour elle comme la leçon l'explique. Si elle est croyante : aide-la à s'examiner, à se repentir s'il y a lieu ou à refuser toute culpabilité, puis prie avec elle la prière de la foi. Si elle ne l'est pas : dis-lui que le Seigneur va la guérir, impose-lui les mains et déclare sa guérison. Avant d'y aller, demande au Seigneur ce qu'il te dit pour cette personne. Tu y vas obligatoirement à deux : jamais seul(e). Si tu ne connais personne de malade, demande dans ton entourage ou dans ton église : tu trouveras facilement.",
+   "intro_html": "<p><strong>Pour ta sécurité et celle de la personne :</strong></p><ul><li>Va toujours à deux, jamais seul(e). Choisis quelqu’un de confiance : un frère ou une sœur de l’Église, un proche, ton binôme.</li><li>Évite de te retrouver seul(e) dans la pièce avec une personne de l’autre sexe : demande qu’un membre de sa famille reste présent.</li><li>Préviens un responsable ou un proche de l’endroit où tu vas et de l’heure.</li><li>Va chez quelqu’un que ton Église ou ta famille connaît, avec son accord, sans t’imposer.</li><li>Ne demande jamais à la personne d’arrêter son traitement : prie avec elle et encourage-la à continuer de consulter son médecin.</li><li>Ne condamne jamais une personne qui n’est pas encore guérie : continue de prier avec elle et de tenir ferme sur la parole de Dieu.</li></ul><p>Si tu ne peux pas y aller à deux, prie avec la personne par téléphone ou en appel vidéo, ou rencontre-la à l’église.</p>",
    "champs": [
     {
      "id": "avec",
@@ -240,7 +240,7 @@
     {
      "id": "faite",
      "type": "check",
-     "label": "J'ai prié pour au moins un malade en suivant les quatre étapes."
+     "label": "J'ai prié pour au moins un malade comme la leçon l'explique."
     },
     {
      "id": "vecu",
