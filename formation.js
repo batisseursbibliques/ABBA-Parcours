@@ -2334,7 +2334,6 @@ function boot() {
       if (!b) return;
       const a = b.dataset.lh, bib = window.AbbaBible, lec = window.AbbaLecture;
       try {
-        if (a === "lire" || a === "plan") { const t = document.querySelector('.tab[data-tab="bible"]'); if (t) t.click(); }
         if (a === "lire" && bib && bib.lire) bib.lire(Number(b.dataset.l), Number(b.dataset.c));
         else if (a === "plan" && bib && bib.plan) bib.plan();
         else if (a === "demarrer" && lec) { st.lecOuvert = false; await lec.demarrer(); }

@@ -152,7 +152,7 @@ function genre(c) { return c && c.tab === "bible" ? "bible" : c && c.tab === "pa
 function retourner(c) {
   fermerEcran();
   if (!c) return;
-  if (c.tab === "bible" && c.l && window.AbbaBible) { const t = document.querySelector('.tab[data-tab="bible"]'); if (t) t.click(); window.AbbaBible.aller(c.l, c.c, c.v || undefined); return; }
+  if (c.tab === "bible" && c.l && window.AbbaBible) { window.AbbaBible.aller(c.l, c.c, c.v || undefined); return; }
   if (c.tab === "parcours" && c.mid && window.Formation && window.Formation.aller) { window.Formation.aller(c.mid, c.step); return; }
   const t = document.querySelector('.tab[data-tab="' + c.tab + '"]'); if (t) t.click();
 }
