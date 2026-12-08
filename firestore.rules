@@ -131,6 +131,19 @@ service cloud.firestore {
           && request.resource.data.texte is string && request.resource.data.texte.size() <= 5000;
       }
 
+      // Surlignages et signets de la Bible : un document par verset (id « livre_chapitre_verset »), lisibles et modifiables par l'élève seul
+      match /marques/{mid} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['l','c','v','couleur','signet','modifieLe'])
+          && request.resource.data.l is int && request.resource.data.c is int && request.resource.data.v is int
+          && request.resource.data.l >= 1 && request.resource.data.l <= 66
+          && request.resource.data.c >= 1 && request.resource.data.c <= 150
+          && request.resource.data.v >= 1 && request.resource.data.v <= 176
+          && request.resource.data.couleur in ['', 'jaune', 'vert', 'bleu', 'rose']
+          && request.resource.data.signet is bool;
+      }
+
       match /priv/{doc} {
         allow read: if request.auth != null && request.auth.uid == uid;
         allow write: if request.auth != null && request.auth.uid == uid && (doc != "mea_plan" || meaPlanModifiable(uid));
