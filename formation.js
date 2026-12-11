@@ -88,6 +88,7 @@ async function start(user) {
   // Ces deux requêtes ne bloquent plus le démarrage : si le réseau est lent ou coupé, le reste de la page (modules, tâches, déclaration) se charge quand même
   S().amICorrecteur(user.email).then((v) => { st.isCorrecteur = !!v; render(); }).catch(() => {});
   S().getMyLien(user.uid).then((l) => { st.lien = l; render(); }).catch(() => {});
+  chargerMesEchanges().catch(() => {});
   unsubs.push(S().watchFormationMeta(user.uid, (m) => { st.meta = m || {}; st.loaded.meta = true; afterProgress(); render(); }));
   unsubs.push(S().watchFormationModules(user.uid, (p) => { st.prog = p || {}; st.loaded.prog = true; afterProgress(); verifierCorrections(); render(); }));
   S().findMyBinome(user.uid).then((pair) => {
@@ -809,21 +810,49 @@ async function telechargerAttestationModule(mid) {
 /* ---------- Échanges étudiant ↔ correcteur ---------- */
 const ECH = { mine: [], draft: {}, loaded: false };
 const echDate = (x) => { const ms = toMs(x); return ms ? new Date(ms).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "…"; };
+// Un « Vu » est un petit repère (sans texte) : il ferme l'échange sans obliger à répondre
+function echAttente(list) {   // qui doit répondre ou cliquer « Vu » : "eleve", "correcteur" ou null
+  let last = null;
+  (list || []).forEach((m) => { if (m.vu) { if (last && m.de !== last) last = null; } else last = m.de; });
+  return last === "eleve" ? "correcteur" : last === "correcteur" ? "eleve" : null;
+}
 function echBulles(list, moi) {
-  return list.map((m) => `<div class="fm-return" style="margin:6px 0;${m.de === moi ? "background:var(--bg);" : ""}"><strong>${m.de === "eleve" ? (moi === "eleve" ? "Toi" : "L'étudiant") : (moi === "eleve" ? "Ton correcteur" : "Toi")}</strong> <span class="small">· ${esc(echDate(m.date))}</span><br>${esc(m.texte).replace(/\n/g, "<br>")}</div>`).join("");
+  return list.filter((m) => !m.vu).map((m) => `<div class="fm-return" style="margin:6px 0;${m.de === moi ? "background:var(--bg);" : ""}"><strong>${m.de === "eleve" ? (moi === "eleve" ? "Toi" : "L'étudiant") : (moi === "eleve" ? "Ton correcteur" : "Toi")}</strong> <span class="small">· ${esc(echDate(m.date))}</span><br>${esc(m.texte).replace(/\n/g, "<br>")}</div>`).join("");
 }
 async function chargerMesEchanges() {
   try { ECH.mine = await S().loadEchanges(st.user.uid); } catch (e) { ECH.mine = []; }
-  ECH.loaded = true; render();
+  ECH.loaded = true; renderMsgsEleve(); render();
 }
 function renderEchangesEleve(mid) {
-  const liste = ECH.mine.filter((m) => m.mid === mid);
+  const liste = ECH.mine.filter((m) => m.mid === mid), reels = liste.filter((m) => !m.vu);
   let h = '<p class="eyebrow" style="margin-top:16px;">💬 Échanges avec ton correcteur</p>';
   if (!st.lien) return h + '<p class="settings-hint">Quand un correcteur te sera attribué, tu pourras lui écrire ici.</p>';
-  h += liste.length ? echBulles(liste, "eleve") : '<p class="settings-hint">Pose une question sur ce module, ou réponds à ton correcteur.</p>';
+  h += reels.length ? echBulles(liste, "eleve") : '<p class="settings-hint">Pose une question sur ce module, ou réponds à ton correcteur.</p>';
+  if (echAttente(liste) === "eleve") h += `<div class="ech-vu"><p class="small">Ton correcteur t’a écrit. Si tu n’as rien à répondre, clique sur « Vu ».</p><button class="btn-primary" data-act="ech-vu-eleve" data-m="${esc(mid)}">✓ Vu</button></div>`;
   h += `<label class="field"><span>Ton message</span><textarea class="text-input" rows="2" maxlength="1000" data-ech="${esc(mid)}">${esc(ECH.draft[mid] || "")}</textarea></label>
     <button class="btn-secondary" data-act="ech-send" data-m="${esc(mid)}">Envoyer le message</button>`;
   return h;
+}
+async function vuEleve(mid) {
+  try { await S().addEchangeVu(st.user.uid, mid, "eleve"); await chargerMesEchanges(); }
+  catch (e) { st.msg = "Non enregistré : " + (e.code || e.message); render(); }
+}
+async function vuCorrecteur(uid, mid) {
+  try { await S().addEchangeVu(uid, mid, "correcteur"); st.corr.rows = null; render(); }
+  catch (e) { st.msg = "Non enregistré : " + (e.code || e.message); render(); }
+}
+// Carte de l'accueil : messages du correcteur qui attendent une réponse ou un « Vu »
+function renderMsgsEleve() {
+  const box = $("dashMsgs"); if (!box) return;
+  const parMod = {}; (ECH.mine || []).forEach((m) => { (parMod[m.mid] = parMod[m.mid] || []).push(m); });
+  const att = Object.entries(parMod).filter(([, arr]) => echAttente(arr) === "eleve");
+  if (!st.user || !att.length) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = '<p class="eyebrow">💬 Message de ton correcteur</p>' + att.map(([mid, arr]) => {
+    const m = MODULES.find((x) => x.id === mid), reels = arr.filter((x) => !x.vu), dern = reels[reels.length - 1];
+    return `<div class="fm-ex"><p class="small"><strong>${esc(modTitle(m))}</strong></p>${echBulles([dern], "eleve")}
+      <div class="ech-btns"><button class="btn-primary" data-act="ech-vu-eleve" data-m="${esc(mid)}">✓ Vu</button><button class="btn-secondary" data-act="ech-rep-eleve" data-m="${esc(mid)}">Répondre</button></div></div>`;
+  }).join("");
 }
 async function envoyerEchange(mid) {
   const t = (ECH.draft[mid] || "").trim(); if (!t) return;
@@ -948,6 +977,9 @@ async function onClick(e) {
     if (act === "avis-save") return envoyerAvis(b.dataset.m);
     if (act === "ech-send") return envoyerEchange(b.dataset.m);
     if (act === "ech-reply") return repondreEchange(b.dataset.u, b.dataset.m);
+    if (act === "ech-vu") return vuCorrecteur(b.dataset.u, b.dataset.m);
+    if (act === "ech-vu-eleve") return vuEleve(b.dataset.m);
+    if (act === "ech-rep-eleve") { const t = document.querySelector('.tab[data-tab="parcours"]'); if (t) t.click(); chargerMesEchanges(); st.view = { mod: b.dataset.m, step: "lecture" }; st.cache = {}; st.qcmDraft = {}; render(); window.scrollTo(0, 0); return; }
     if (act === "notice-ok") return noticeOk(b.dataset.m);
     if (act === "fiche-save") return saveFiche(false);
     if (act === "fiche-send") return saveFiche(true);
@@ -1849,7 +1881,8 @@ function renderCorrMessages() {
     const m = MODULES.find((x) => x.id === t.mid), key = t.uid + ":" + t.mid;
     h += `<div class="fm-ex"><p class="eyebrow">${esc(t.nom)} — ${esc(modTitle(m))}</p>${echBulles(t.msgs, "correcteur")}
       <label class="field"><span>Ta réponse</span><textarea class="text-input" rows="2" maxlength="1000" data-echr="${esc(key)}">${esc(ECH.draft["r:" + key] || "")}</textarea></label>
-      <button class="btn-primary" data-act="ech-reply" data-u="${esc(t.uid)}" data-m="${esc(t.mid)}">Répondre</button></div>`;
+      <div class="ech-btns"><button class="btn-primary" data-act="ech-reply" data-u="${esc(t.uid)}" data-m="${esc(t.mid)}">Répondre</button>
+      <button class="btn-secondary" data-act="ech-vu" data-u="${esc(t.uid)}" data-m="${esc(t.mid)}">✓ Vu (pas de réponse)</button></div></div>`;
   });
   return h;
 }
@@ -1950,7 +1983,7 @@ async function loadCorrections() {
         if (!mine) throw 0;
         const msgs = await S().loadEchanges(l.uid || l.id), parMod = {};
         msgs.forEach((m) => { (parMod[m.mid] = parMod[m.mid] || []).push(m); });
-        Object.entries(parMod).forEach(([mid, arr]) => { if (arr[arr.length - 1].de === "eleve") st.corr.threads.push({ uid: l.uid || l.id, nom: l.nom || l.email || "", mid, msgs: arr }); });
+        Object.entries(parMod).forEach(([mid, arr]) => { if (echAttente(arr) === "correcteur") st.corr.threads.push({ uid: l.uid || l.id, nom: l.nom || l.email || "", mid, msgs: arr.filter((x) => !x.vu) }); });
       } catch (e) {}
       try {
         const iv = await S().loadStudentIndispos(l.uid || l.id), t0 = todayStr();
@@ -2297,6 +2330,8 @@ function boot() {
   if (dash) dash.addEventListener("click", onClick);
   const dt = $("dashTasks");
   if (dt) dt.addEventListener("click", onClick);
+  const dm = $("dashMsgs");
+  if (dm) dm.addEventListener("click", onClick);
   const mini = document.createElement("div");
   mini.id = "ttsMini"; mini.className = "tts-mini"; mini.hidden = true;
   document.body.appendChild(mini);

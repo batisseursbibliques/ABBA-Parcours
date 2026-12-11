@@ -268,6 +268,11 @@ async function addEchange(uid, mid, de, texte) {
   const t = String(texte || "").trim().slice(0, 1000); if (!t) return;
   await setDoc(doc(collection(db, "formation", uid, "echanges")), { mid: String(mid), de, texte: t, parUid: u.uid, date: serverTimestamp() });
 }
+// « Vu » : repère sans texte qui ferme l'échange (aucune réponse nécessaire)
+async function addEchangeVu(uid, mid, de) {
+  const u = auth.currentUser; if (!u) throw new Error("non connecté");
+  await setDoc(doc(collection(db, "formation", uid, "echanges")), { mid: String(mid), de, texte: "", vu: true, parUid: u.uid, date: serverTimestamp() });
+}
 // Demande de suppression : un coordinateur la traite (les données de suivi appartiennent aussi à l'association)
 async function requestDeletion(uid, nom, email) {
   await setDoc(doc(db, "deletionRequests", uid), { uid, nom: nom || "", email: email || "", status: "pending", requestedAt: serverTimestamp() });
@@ -1050,7 +1055,7 @@ window.AbbaSync = {
   addDon, loadMesDons, loadDonsAttente, loadFonds, confirmerDon, refuserDon, affecterSolidarite,
   watchZonesPlan, saveZonesPlan, saveMyProgress,
   loadAvisDe, saveAvis,
-  loadJournal, currentEmail, journaliser, loadEchanges, addEchange, getAttestation, creerAttestation, verifierAttestation,
+  loadJournal, currentEmail, journaliser, loadEchanges, addEchange, addEchangeVu, getAttestation, creerAttestation, verifierAttestation,
   creerCertificatManuel: L(creerCertificatManuel, "certificat_manuel_delivre", (nom, date, pays, r) => [(r && r.numero) || "", nom]),
   getSignature, getSignataire, paysDe,
   enregistrerSignature: L(enregistrerSignature, "signature_enregistree", (email, p) => [email, p.fonction + (p.pays ? " " + p.pays : "")]),

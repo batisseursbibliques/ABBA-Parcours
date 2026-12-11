@@ -1310,3 +1310,4 @@ body:has(#notesEcran:not([hidden])) .bib-fond, body:has(#noteVerset:not([hidden]
 #noteVerset .note-editeur{min-height:96px;max-height:32vh;}
 .note-editeur ul,.note-riche ul{list-style:disc;}
 .note-editeur ol,.note-riche ol{list-style:decimal;}
+.ech-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}.ech-btns .btn-primary,.ech-btns .btn-secondary{margin:0;}.ech-vu{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);}

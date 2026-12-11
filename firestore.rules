@@ -595,11 +595,13 @@ service cloud.firestore {
       match /echanges/{eid} {
         allow read: if hasDroit('suivi') || hasDroit('corrections') || (request.auth != null && request.auth.uid == uid) || isCorrecteurOf(uid);
         allow create: if request.auth != null
-          && request.resource.data.keys().hasOnly(['mid','de','texte','parUid','date'])
+          && request.resource.data.keys().hasOnly(['mid','de','texte','parUid','date','vu'])
           && request.resource.data.parUid == request.auth.uid
           && request.resource.data.date == request.time
           && request.resource.data.mid is string && request.resource.data.mid.size() <= 12
-          && request.resource.data.texte is string && request.resource.data.texte.size() >= 1 && request.resource.data.texte.size() <= 1000
+          && request.resource.data.texte is string
+          && ((request.resource.data.get('vu', false) == true && request.resource.data.texte.size() == 0)
+              || (request.resource.data.get('vu', false) == false && request.resource.data.texte.size() >= 1 && request.resource.data.texte.size() <= 1000))
           && ((request.resource.data.de == 'eleve' && request.auth.uid == uid && parcoursActif(uid) && !isBlocked(uid))
               || (request.resource.data.de == 'correcteur' && isCorrecteurOf(uid)));
         allow update: if false;
