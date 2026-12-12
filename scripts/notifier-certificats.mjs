@@ -55,6 +55,7 @@ async function essai(email) {
   const rN = await envoyer(natifs, { notification: t, data: { url: URL_CERT }, android: { priority: "high", notification: { tag: "abba-essai" } } });
   console.log(`Android : ${rN.ok} envoyé(s), ${rN.morts.length} appareil(s) périmé(s), ${rN.erreurs} erreur(s)`);
 }
+let LECTURES = 0;
 async function main() {
   if (process.env.TEST_EMAIL) { await essai(process.env.TEST_EMAIL.trim()); return; }
   const snap = await db.collection("pushTokens").get();
@@ -63,7 +64,7 @@ async function main() {
     const d = docu.data(), uid = docu.id;
     const web = Array.isArray(d.tokens) ? d.tokens : [], natifs = Array.isArray(d.natifs) ? d.natifs : [];
     if (!web.length && !natifs.length) continue;
-    const mods = await db.collection("formation").doc(uid).collection("modules").get();
+    const mods = await db.collection("formation").doc(uid).collection("modules").get(); LECTURES += mods.size;
     const valides = mods.docs.filter((m) => { const x = m.data(); return x.ficheStatus === "validated" && x.qcm && x.qcm.ok; }).map((m) => m.id);
     if (!Array.isArray(d.certNotifies)) {   // première visite : on note l'existant sans prévenir
       amorcees++;
@@ -88,6 +89,7 @@ async function main() {
       erreurs += rN.erreurs + rW.erreurs;
     } catch (e) { erreurs++; console.error("  échec:", e.code || e.message); }
   }
+  console.log(`::notice title=Bilan de lectures::${snap.size} document(s) pushTokens lus, ${LECTURES} lecture(s) de modules, ${snap.docs.filter((x) => (x.data().natifs || []).length).length} personne(s) avec Android, ${snap.docs.filter((x) => (x.data().tokens || []).length).length} avec navigateur`);
   console.log(`Terminé : ${envoyees} notification(s) envoyée(s), ${amorcees} personne(s) amorcée(s), ${erreurs} erreur(s)`);
   if (erreurs > 0 && envoyees === 0) process.exitCode = 1;
 }
