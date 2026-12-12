@@ -5,6 +5,7 @@
 import { initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
+import { getAuth } from "firebase-admin/auth";
 import fs from "node:fs";
 
 const PROJET = process.env.GCLOUD_PROJECT || "abba-life-c6b5c";
@@ -44,7 +45,18 @@ async function envoyer(tokens, message) {
   return { ok: res.successCount, morts, erreurs };
 }
 
+// Essai : envoie une notification de test à une adresse e-mail précise (sans toucher aux modules déjà annoncés)
+async function essai(email) {
+  const u = await getAuth().getUserByEmail(email);
+  const d = (await db.collection("pushTokens").doc(u.uid).get()).data() || {};
+  const natifs = Array.isArray(d.natifs) ? d.natifs : [], web = Array.isArray(d.tokens) ? d.tokens : [];
+  console.log(`Essai pour ${email} : ${natifs.length} appareil(s) Android, ${web.length} navigateur(s)`);
+  const t = { title: "🎓 Ton certificat est prêt", body: "Ceci est un essai. Appuie pour ouvrir « Mes certificats »." };
+  const rN = await envoyer(natifs, { notification: t, data: { url: URL_CERT }, android: { priority: "high", notification: { tag: "abba-essai" } } });
+  console.log(`Android : ${rN.ok} envoyé(s), ${rN.morts.length} appareil(s) périmé(s), ${rN.erreurs} erreur(s)`);
+}
 async function main() {
+  if (process.env.TEST_EMAIL) { await essai(process.env.TEST_EMAIL.trim()); return; }
   const snap = await db.collection("pushTokens").get();
   let envoyees = 0, amorcees = 0, erreurs = 0;
   for (const docu of snap.docs) {

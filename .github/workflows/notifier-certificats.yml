@@ -10,6 +10,9 @@ on:
       simulation:
         description: "1 = ne rien envoyer, seulement afficher qui serait prévenu"
         default: "0"
+      essai_email:
+        description: "Adresse e-mail à qui envoyer une notification de test (laisser vide en usage normal)"
+        default: ""
 
 concurrency:
   group: notifier-certificats
@@ -33,6 +36,7 @@ jobs:
       - name: Envoyer les notifications
         env:
           SIMULATION: ${{ github.event.inputs.simulation }}
+          TEST_EMAIL: ${{ github.event.inputs.essai_email }}
         run: |
           set +e
           node scripts/notifier-certificats.mjs > out.txt 2>&1
