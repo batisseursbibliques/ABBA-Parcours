@@ -3,7 +3,7 @@
 // repère les modules dont la fiche vient d'être validée (certificat disponible) et envoie une seule notification.
 // pushTokens/{uid}.certNotifies garde les modules déjà annoncés ; à la première visite on le remplit SANS rien envoyer.
 import { initializeApp, applicationDefault } from "firebase-admin/app";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { getAuth } from "firebase-admin/auth";
 import fs from "node:fs";
@@ -58,20 +58,32 @@ async function essai(email) {
 let LECTURES = 0;
 async function main() {
   if (process.env.TEST_EMAIL) { await essai(process.env.TEST_EMAIL.trim()); return; }
-  const snap = await db.collection("pushTokens").get();
-  let envoyees = 0, amorcees = 0, erreurs = 0;
-  for (const docu of snap.docs) {
-    const d = docu.data(), uid = docu.id;
+  // On ne regarde QUE les fiches validées dans les 12 dernières heures (une seule requête, quelques lectures) :
+  // inutile de relire les modules de tous les membres toutes les 10 minutes (les lectures Firebase sont le seul poste qui peut devenir payant).
+  const fenetre = Timestamp.fromMillis(Date.now() - 12 * 3600 * 1000);
+  let recents;
+  try { recents = await db.collectionGroup("modules").where("validatedAt", ">", fenetre).get(); }
+  catch (e) {
+    if (e.code === 9 || /index/i.test(String(e.message))) { console.log("::notice title=Index en construction::L'index des fiches validées n'est pas encore prêt ; rien à faire cette fois."); return; }
+    throw e;
+  }
+  LECTURES = recents.size;
+  const parUid = {};
+  recents.docs.forEach((m) => {
+    if (!m.ref.path.startsWith("formation/")) return;
+    const x = m.data();
+    if (x.ficheStatus === "validated" && x.qcm && x.qcm.ok) (parUid[m.ref.parent.parent.id] ||= []).push(m.id);
+  });
+  let envoyees = 0, erreurs = 0, vus = 0;
+  for (const uid of Object.keys(parUid)) {
+    const docu = await db.collection("pushTokens").doc(uid).get(); LECTURES++;
+    if (!docu.exists) continue;
+    const d = docu.data();
     const web = Array.isArray(d.tokens) ? d.tokens : [], natifs = Array.isArray(d.natifs) ? d.natifs : [];
     if (!web.length && !natifs.length) continue;
-    const mods = await db.collection("formation").doc(uid).collection("modules").get(); LECTURES += mods.size;
-    const valides = mods.docs.filter((m) => { const x = m.data(); return x.ficheStatus === "validated" && x.qcm && x.qcm.ok; }).map((m) => m.id);
-    if (!Array.isArray(d.certNotifies)) {   // première visite : on note l'existant sans prévenir
-      amorcees++;
-      if (!SIMULATION) await docu.ref.set({ certNotifies: valides }, { merge: true });
-      continue;
-    }
-    const nouveaux = valides.filter((m) => !d.certNotifies.includes(m));
+    vus++;
+    const deja = Array.isArray(d.certNotifies) ? d.certNotifies : [];
+    const nouveaux = parUid[uid].filter((m) => !deja.includes(m));
     if (!nouveaux.length) continue;
     const lang = d.langue === "en" ? "en" : "fr", t = textes(nouveaux, lang);
     console.log(`→ ${uid} : ${nouveaux.join(", ")} (${natifs.length} appareil(s) Android, ${web.length} navigateur(s))`);
@@ -89,8 +101,8 @@ async function main() {
       erreurs += rN.erreurs + rW.erreurs;
     } catch (e) { erreurs++; console.error("  échec:", e.code || e.message); }
   }
-  console.log(`::notice title=Bilan de lectures::${snap.size} document(s) pushTokens lus, ${LECTURES} lecture(s) de modules, ${snap.docs.filter((x) => (x.data().natifs || []).length).length} personne(s) avec Android, ${snap.docs.filter((x) => (x.data().tokens || []).length).length} avec navigateur`);
-  console.log(`Terminé : ${envoyees} notification(s) envoyée(s), ${amorcees} personne(s) amorcée(s), ${erreurs} erreur(s)`);
+  console.log(`::notice title=Bilan de lectures::${LECTURES} lecture(s) Firebase au total, ${recents.size} fiche(s) validée(s) récente(s), ${vus} personne(s) inscrite(s) concernée(s), ${envoyees} envoi(s)`);
+  console.log(`Terminé : ${envoyees} notification(s) envoyée(s), ${erreurs} erreur(s)`);
   if (erreurs > 0 && envoyees === 0) process.exitCode = 1;
 }
 if (process.argv[1] && process.argv[1].endsWith("notifier-certificats.mjs") && !process.env.TEST_IMPORT) main().catch((e) => { console.error(e); process.exit(1); });
