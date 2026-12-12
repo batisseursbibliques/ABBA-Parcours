@@ -1311,3 +1311,34 @@ body:has(#notesEcran:not([hidden])) .bib-fond, body:has(#noteVerset:not([hidden]
 .note-editeur ul,.note-riche ul{list-style:disc;}
 .note-editeur ol,.note-riche ol{list-style:decimal;}
 .ech-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}.ech-btns .btn-primary,.ech-btns .btn-secondary{margin:0;}.ech-vu{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);}
+
+/* ---- Accueil compact (profil, paiement, parcours) ---- */
+.pf-bandeau.pf-mini{flex-wrap:nowrap;gap:8px;padding:6px 10px;margin:0 0 8px;font-size:13px;}
+.pf-bandeau.pf-mini span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.pf-mini-btn{padding:4px 10px !important;font-size:12px !important;min-height:0 !important;line-height:1.3;white-space:nowrap;}
+.pay-compact{padding:8px 12px;}
+.pay-ligne-mini{display:flex;align-items:baseline;gap:8px;margin:0;font-size:13px;line-height:1.3;flex-wrap:wrap;}
+.pay-ligne-mini b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;}
+.pay-ligne-mini span{flex:1;min-width:0;}
+.pay-compact.pay-orange .pay-montants{color:#b36b00;}
+.pay-acc>summary{list-style:none;cursor:pointer;}
+.pay-acc>summary::-webkit-details-marker{display:none;}
+.pay-chev{font-style:normal;margin-left:auto;}
+.pay-acc[open] .pay-chev{transform:rotate(180deg);}
+.pay-acc-corps{margin-top:8px;}
+.dash-card{text-align:left;}
+.dash-compact{display:flex;align-items:center;gap:14px;}
+.dash-ring-s{width:92px;height:92px;margin:0;flex:none;}
+.dash-ring-s .dash-ring-n b{font-size:22px;}
+.dash-compact-txt{flex:1;min-width:0;}
+.dash-compact-txt .eyebrow{margin:0 0 2px;}
+.dash-compact-txt .dash-next{margin:0;}
+.dash-liens{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);}
+.cert-compte{font-size:12px;color:var(--ink-soft);margin-left:4px;}
+.cert-nouveau{display:inline-block;background:#e08a00;color:#fff;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:middle;}
+.cert-ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);}
+.cert-titre{flex:1;min-width:0;font-size:14px;}
+.cert-btns{display:flex;gap:6px;flex:none;}
+.cert-grise{opacity:.55;}
+.cert-avenir{font-size:12px;color:var(--ink-soft);}
+.cert-fin{background:#fff7e6;border-radius:10px;padding:10px 12px;margin-bottom:6px;border-bottom:none;}

@@ -440,7 +440,7 @@ function majBandeau() {
   if (!P.user || P.contact?.__vide || profilRempli(P.contact, P.profil)) { box.innerHTML = ""; return; }
   const cle = "abba-bandeau-profil-" + P.user.uid, ts = Number(localStorage.getItem(cle) || 0);
   if (ts && Date.now() - ts < 24 * 3600 * 1000) { box.innerHTML = ""; return; }
-  box.innerHTML = `<div class="pf-bandeau"><span>📍 <strong>${T("Complète ton profil", "Complete your profile")}</strong> — ${T("ta date de naissance, ton adresse et ton téléphone permettent à ton correcteur de te retrouver et de t'aider.", "your date of birth, address and phone number allow your corrector to find you and help you.")}</span><div class="pf-bandeau-btns"><button type="button" class="btn-primary" id="pf-bandeau-go">${T("Compléter", "Complete")}</button><button type="button" class="btn-secondary" id="pf-bandeau-later">${T("Plus tard", "Later")}</button></div></div>`;
+  box.innerHTML = `<div class="pf-bandeau pf-mini"><span>📍 <strong>${T("Complète ton profil", "Complete your profile")}</strong></span><div class="pf-bandeau-btns"><button type="button" class="btn-primary pf-mini-btn" id="pf-bandeau-go">${T("Compléter", "Complete")}</button><button type="button" class="btn-secondary pf-mini-btn" id="pf-bandeau-later">${T("Plus tard", "Later")}</button></div></div>`;
   $("pf-bandeau-go").addEventListener("click", () => { const t = document.querySelector('.tab[data-tab="reglages"]') || document.querySelector('[data-tab="reglages"]'); if (t) t.click(); });
   $("pf-bandeau-later").addEventListener("click", () => { localStorage.setItem(cle, String(Date.now())); box.innerHTML = ""; });
 }

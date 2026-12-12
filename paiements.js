@@ -76,17 +76,18 @@ function carteEtudiant() {
   box.hidden = false;
   const attente = P.declarations.filter((d) => d.statut === "attente");
   const pct = e.total > 0 ? Math.min(100, Math.round((e.paye * 100) / e.total)) : 100;
-  box.className = `card pay-carte ${e.complet ? "pay-ok" : !e.m1 ? "pay-rouge" : "pay-orange"}`;
+  box.className = `card pay-carte pay-compact ${e.complet ? "pay-ok" : !e.m1 ? "pay-rouge" : "pay-orange"}`;
   let h = "";
   if (e.complet) {
-    h += `<p class="eyebrow">✓ ${T("Paiement complet", "Payment complete")}</p><p>${T(`Tu as versé ${fmt(e.paye)}. Merci !`, `You have paid ${fmt(e.paye)}. Thank you!`)}</p>`;
+    h += `<p class="pay-ligne-mini"><b>✓ ${T("Paiement complet", "Payment complete")}</b><span>${T(`Tu as versé ${fmt(e.paye)}. Merci !`, `You have paid ${fmt(e.paye)}. Thank you!`)}</span></p>`;
   } else {
-    h += `<p class="eyebrow">💰 ${T("Mon paiement", "My payment")}</p><p class="pay-montants"><strong>${fmt(e.paye)}</strong> / ${fmt(e.total)}</p>`;
+    h += `<details class="pay-acc"${(!e.m1 || P.formOuvert || P.accOuvert) ? " open" : ""}><summary class="pay-ligne-mini"><b>💰 ${T("Mon paiement", "My payment")}</b><span class="pay-montants"><strong>${fmt(e.paye)}</strong> / ${fmt(e.total)}</span><i class="pay-chev">▾</i></summary><div class="pay-acc-corps">`;
     h += `<div class="lec-barre" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>`;
     if (!e.m1) h += `<p class="pay-msg rouge">🔒 ${T(`Le Parcours s’ouvre après un premier versement de ${fmt(e.suiv.requis)}. Il te manque ${fmt(e.suiv.manque)}.`, `The Course opens after a first payment of ${fmt(e.suiv.requis)}. You are missing ${fmt(e.suiv.manque)}.`)}</p>`;
     else h += `<p class="pay-msg">${T(`Prochain versement : ${fmt(e.suiv.manque)} pour ouvrir les modules ${e.suiv.plage}.`, `Next payment: ${fmt(e.suiv.manque)} to open modules ${e.suiv.plage}.`)}</p>`;
     h += `<p class="small">${T("Tu peux payer d’avance, en une ou plusieurs fois : 1 000, 2 000, 3 000 F ou tout d’un coup.", "You can pay ahead, in one or several payments: 1,000, 2,000, 3,000 F or all at once.")}</p>`;
   }
+  if (!e.complet) h += `</div></details>`;
   const soutien = P.paiements.filter((p) => p.mode === "solidarite").reduce((n, p) => n + Number(p.montant || 0), 0);
   if (soutien > 0) h += `<p class="small">💛 ${T(`Un frère ou une sœur t’a soutenu(e) de ${fmt(soutien)}. Que Dieu le lui rende.`, `A brother or sister has supported you with ${fmt(soutien)}. May God repay them.`)}</p>`;
   attente.forEach((d) => { h += `<p class="small pay-attente">⏳ ${T(`Ton versement de ${fmt(d.montant)} est en attente de confirmation.`, `Your payment of ${fmt(d.montant)} is waiting for confirmation.`)}</p>`; });
@@ -106,6 +107,7 @@ function carteEtudiant() {
     h += `<details class="lec-intro"><summary><strong>${T("Mes versements", "My payments")} (${P.paiements.length})</strong></summary>${P.paiements.map((p, i) => `<div class="lec-ligne-j"><span>${esc(dateFr(p.date || p.creeLe))} · <strong>${fmt(p.montant)}</strong> · ${esc(modeNom(p.mode))}</span><button type="button" class="btn-secondary" data-pay="recu" data-i="${i}">${T("Reçu", "Receipt")}</button></div>`).join("")}</details>`;
   }
   box.innerHTML = h;
+  const acc = box.querySelector(".pay-acc"); if (acc) acc.addEventListener("toggle", () => { P.accOuvert = acc.open; });
 }
 async function actionEtudiant(ev) {
   const b = ev.target.closest("[data-pay]");

@@ -955,6 +955,11 @@ async function onClick(e) {
       const t = document.querySelector('.tab[data-tab="parcours"]'); if (t) t.click();
       render(); return;
     }
+    if (act === "goto-certificats") { try { localStorage.setItem("abba-cert-vus-" + st.user.uid, String(MODULES.filter((m) => m.ready && isComplete(m.id)).length + (st.certParcours ? 1 : 0))); } catch (e) {} const t = document.querySelector('[data-goto="certificats"]'); const p = $("panel-certificats"); document.querySelectorAll(".panel").forEach((x) => x.classList.remove("active")); p.classList.add("active"); document.querySelectorAll(".tab, .bnav-btn").forEach((b) => b.classList.remove("active")); window.scrollTo({ top: 0 }); renderCertificats(); renderDash(); return; }
+    if (act === "cert-dl") return telechargerCert(b.dataset.m);
+    if (act === "cert-fin") return telechargerCertFin();
+    if (act === "cert-wa") return partagerCert(b.dataset.m);
+    if (act === "cert-retour") { const t = document.querySelector('.tab[data-tab="accueil"]') || document.querySelector('.bnav-btn[data-tab="accueil"]'); if (t) t.click(); return; }
     if (act === "goto-parcours") { const t = document.querySelector('.tab[data-tab="parcours"]'); if (t) t.click(); return; }
     if (act === "auto-save") return saveAutoeval(false);
     if (act === "auto-send") return saveAutoeval(true);
@@ -1862,14 +1867,72 @@ function renderDash() {
   pushProgress();
   const C = 2 * Math.PI * 52;
   const [t1, t2] = nextStepText();
-  box.innerHTML = `<p class="eyebrow">Mon parcours</p>
-    <div class="dash-ring"><svg viewBox="0 0 120 120" width="150" height="150" aria-hidden="true">
-      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--paper)" stroke-width="10"/>
-      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--navy)" stroke-width="10" stroke-linecap="round"
+  const nbCert = MODULES.filter((m) => m.ready && isComplete(m.id)).length + (st.certParcours ? 1 : 0), nbMod = MODULES.length;
+  const vus = Number(localStorage.getItem("abba-cert-vus-" + st.user.uid) || 0), nouveau = nbCert > vus;
+  box.innerHTML = `<div class="dash-compact">
+    <div class="dash-ring dash-ring-s"><svg viewBox="0 0 120 120" width="92" height="92" aria-hidden="true">
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--paper)" stroke-width="12"/>
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--navy)" stroke-width="12" stroke-linecap="round"
         stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}" transform="rotate(-90 60 60)"/></svg>
-      <div class="dash-ring-n"><b>${pct}%</b><small>de ton parcours</small></div></div>
-    <p class="dash-next"><strong>${esc(t1)}</strong>${t2 ? `<small>${esc(t2)}</small>` : ""}</p>
-    <button class="link-btn" data-act="goto-parcours">Ouvrir mon parcours →</button>`;
+      <div class="dash-ring-n"><b>${pct}%</b></div></div>
+    <div class="dash-compact-txt"><p class="eyebrow">Mon parcours</p>
+      <p class="dash-next"><strong>${esc(t1)}</strong>${t2 ? `<small>${esc(t2)}</small>` : ""}</p></div></div>
+    <div class="dash-liens"><button class="link-btn" data-act="goto-parcours">Ouvrir mon parcours →</button>
+    <button class="link-btn" data-act="goto-certificats">🎓 Télécharger mes certificats <span class="cert-compte">${nbCert} / ${nbMod}</span>${nouveau && nbCert ? ' <span class="cert-nouveau">Nouveau</span>' : ""}</button></div>`;
+  if (!$("panel-certificats").classList.contains("active")) return;
+  renderCertificats();
+}
+
+/* ---------- Page « Mes certificats » ---------- */
+const CERT = { msg: "", nom: "" };
+function certNomOk() { return String((st.profile || {}).nom || "").trim(); }
+function certMsg(m) { CERT.msg = m; const el = $("certMsg"); if (el) { el.textContent = m; el.hidden = !m; } }
+function renderCertificats() {
+  const root = $("certRoot"); if (!root) return;
+  if (!st.user) { root.innerHTML = ""; return; }
+  const faits = MODULES.filter((m) => m.ready && isComplete(m.id));
+  let h = `<p class="settings-hint">${TT("Chaque module terminé te donne un certificat. Appuie sur « Télécharger » : le PDF s'enregistre directement.", "Each completed module gives you a certificate. Tap “Download”: the PDF is saved straight away.")}</p>`;
+  h += `<p class="fm-msg" id="certMsg" ${CERT.msg ? "" : "hidden"}>${esc(CERT.msg)}</p>`;
+  if (st.certParcours) h += `<div class="cert-ligne cert-fin"><span class="cert-titre">🏆 ${TT("Certificat de fin de formation", "Certificate of course completion")}</span><button type="button" class="btn-primary" data-act="cert-fin">${TT("Télécharger", "Download")}</button></div>`;
+  MODULES.forEach((m) => {
+    const ok = m.ready && isComplete(m.id), n = m.id.replace(/^m/, "M");
+    if (ok) h += `<div class="cert-ligne"><span class="cert-titre">🎓 ${esc(modTitle(m))}</span><span class="cert-btns"><button type="button" class="btn-primary" data-act="cert-dl" data-m="${esc(m.id)}">${TT("Télécharger", "Download")}</button><button type="button" class="btn-secondary" data-act="cert-wa" data-m="${esc(m.id)}" aria-label="${TT("Partager sur WhatsApp", "Share on WhatsApp")}">↗</button></span></div>`;
+    else h += `<div class="cert-ligne cert-grise"><span class="cert-titre">🔒 ${esc(modTitle(m))}</span><span class="cert-avenir">${TT("à venir", "to come")}</span></div>`;
+  });
+  if (!faits.length) h += `<p class="settings-hint">${TT("Ton premier certificat apparaîtra ici dès que ton correcteur aura validé la fiche d'un module.", "Your first certificate will appear here as soon as your corrector validates a module sheet.")}</p>`;
+  h += `<div class="fm-nav"><button type="button" class="btn-secondary" data-act="cert-retour">← ${TT("Retour à l'accueil", "Back to home")}</button></div>`;
+  root.innerHTML = h;
+}
+async function certRecord(mid) {
+  const m = MODULES.find((x) => x.id === mid), p = st.prog[mid] || {};
+  if (!m) return null;
+  if (!certNomOk()) { certMsg(TT("Complète ton prénom et ton nom dans « Mon profil » (Réglages) avant de télécharger.", "Fill in your first and last name in “My profile” (Settings) before downloading.")); return null; }
+  return S().creerAttestation(st.user.uid, mid, { type: "module", mid, nom: certNomOk(), titre: modTitle(m), date: dateIso(toMs(p.validatedAt) || Date.now()) });
+}
+async function telechargerCert(mid) {
+  try {
+    certMsg(TT("Préparation du certificat…", "Preparing your certificate…"));
+    const rec = await certRecord(mid); if (!rec) return;
+    const A = await import("./attestation.js");
+    const res = await A.telecharger(rec, window.I18N && window.I18N.lang === "en" ? "en" : "fr");
+    certMsg(res === "externe" ? TT("Le certificat s'ouvre dans ton navigateur : appuie sur « Télécharger le PDF ».", "Your certificate opens in your browser: tap “Download the PDF”.") : TT("Certificat téléchargé (dossier Téléchargements).", "Certificate downloaded (Downloads folder)."));
+  } catch (e) { certMsg(TT("Certificat non disponible pour le moment : ", "Certificate not available right now: ") + (e.code || e.message)); }
+}
+async function telechargerCertFin() {
+  try {
+    if (!st.certParcours) return;
+    const A = await import("./attestation.js");
+    const res = await A.telecharger(st.certParcours, window.I18N && window.I18N.lang === "en" ? "en" : "fr");
+    certMsg(res === "externe" ? TT("Le certificat s'ouvre dans ton navigateur : appuie sur « Télécharger le PDF ».", "Your certificate opens in your browser: tap “Download the PDF”.") : TT("Certificat téléchargé (dossier Téléchargements).", "Certificate downloaded (Downloads folder)."));
+  } catch (e) { certMsg(TT("Certificat non disponible pour le moment : ", "Certificate not available right now: ") + (e.code || e.message)); }
+}
+async function partagerCert(mid) {
+  try {
+    const rec = await certRecord(mid); if (!rec) return;
+    const A = await import("./attestation.js"), m = MODULES.find((x) => x.id === mid);
+    const txt = TT(`Je viens de terminer le module « ${modTitle(m)} » du Parcours Bâtisseur (ABBA). Mon certificat : `, `I have just completed the module “${modTitle(m)}” of the Builder Course (ABBA). My certificate: `) + A.URL_VERIF + encodeURIComponent(rec.numero);
+    window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+  } catch (e) { certMsg(TT("Partage impossible pour le moment : ", "Unable to share right now: ") + (e.code || e.message)); }
 }
 
 /* ---------- Correcteur : fiches à valider ---------- */
@@ -2330,6 +2393,8 @@ function boot() {
   if (dash) dash.addEventListener("click", onClick);
   const dt = $("dashTasks");
   if (dt) dt.addEventListener("click", onClick);
+  const cr = $("certRoot");
+  if (cr) cr.addEventListener("click", onClick);
   const dm = $("dashMsgs");
   if (dm) dm.addEventListener("click", onClick);
   const mini = document.createElement("div");
