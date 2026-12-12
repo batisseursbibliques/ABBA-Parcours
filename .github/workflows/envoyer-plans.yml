@@ -10,6 +10,9 @@ on:
       simulation:
         description: "1 = ne rien envoyer, seulement afficher ce qui partirait"
         default: "0"
+      essai_email:
+        description: "Adresse e-mail pour un essai immédiat (laisser vide en usage normal)"
+        default: ""
 
 concurrency:
   group: envoyer-plans
@@ -33,6 +36,7 @@ jobs:
       - name: Envoyer
         env:
           SIMULATION: ${{ github.event.inputs.simulation }}
+          TEST_EMAIL: ${{ github.event.inputs.essai_email }}
         run: |
           set +e
           node scripts/envoyer-plans.mjs > out.txt 2>&1

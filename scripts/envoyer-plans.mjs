@@ -4,6 +4,7 @@
 import { initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
+import { getAuth } from "firebase-admin/auth";
 
 const PROJET = process.env.GCLOUD_PROJECT || "abba-life-c6b5c";
 const SIMULATION = process.env.SIMULATION === "1";
@@ -14,7 +15,18 @@ const PERIME = 3 * 3600 * 1000;       // un rappel resté plus de 3 h sans parti
 const MAX_PAR_PERSONNE = 6;
 const MORTS = new Set(["messaging/registration-token-not-registered", "messaging/invalid-registration-token", "messaging/invalid-argument"]);
 
+// Essai : envoie tout de suite une notification de test aux navigateurs inscrits d'une adresse e-mail
+async function essai(email) {
+  const u = await getAuth().getUserByEmail(email);
+  const d = (await db.collection("pushTokens").doc(u.uid).get()).data() || {};
+  const tokens = Array.isArray(d.tokens) ? d.tokens : [];
+  console.log(`Essai pour ${email} : ${tokens.length} navigateur(s) inscrit(s)`);
+  if (!tokens.length) { console.log("::notice title=Essai::Aucun navigateur inscrit pour cette adresse."); return; }
+  const res = await messaging.sendEach(tokens.map((token) => ({ token, data: { title: "🙏 Essai des rappels", body: "Si tu vois ce message, les rappels arrivent bien sur ce navigateur.", url: "/abba-batisseur/", tag: "abba-essai" }, webpush: { headers: { TTL: "600", Urgency: "high" } } })));
+  console.log(`::notice title=Essai::${res.successCount} envoyé(s) sur ${tokens.length}`);
+}
 async function main() {
+  if (process.env.TEST_EMAIL) { await essai(process.env.TEST_EMAIL.trim()); return; }
   const maintenant = Date.now();
   const snap = await db.collection("pushTokens").where("prochainEnvoi", "<=", Timestamp.fromMillis(maintenant)).limit(1000).get();
   let lectures = snap.size || 1, envoyes = 0, personnes = 0, perimes = 0, erreurs = 0;
