@@ -1876,8 +1876,9 @@ function renderDash() {
         stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}" transform="rotate(-90 60 60)"/></svg>
       <div class="dash-ring-n"><b>${pct}%</b></div></div>
     <div class="dash-compact-txt"><p class="eyebrow">Mon parcours</p>
-      <p class="dash-next"><strong>${esc(t1)}</strong>${t2 ? `<small>${esc(t2)}</small>` : ""}</p></div></div>
-    <div class="dash-liens"><button class="link-btn" data-act="goto-parcours">Ouvrir mon parcours →</button>
+      <p class="dash-next"><strong>${esc(t1)}</strong>${t2 ? `<small>${esc(t2)}</small>` : ""}</p>
+      <button class="link-btn dash-ouvrir" data-act="goto-parcours">Ouvrir mon parcours →</button></div></div>
+    <div class="dash-liens">
     <button class="link-btn" data-act="goto-certificats">🎓 Télécharger mes certificats <span class="cert-compte">${nbCert} / ${nbMod}</span>${nouveau && nbCert ? ' <span class="cert-nouveau">Nouveau</span>' : ""}</button></div>`;
   if (!$("panel-certificats").classList.contains("active")) return;
   renderCertificats();
