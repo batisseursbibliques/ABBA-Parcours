@@ -955,7 +955,7 @@ async function onClick(e) {
       const t = document.querySelector('.tab[data-tab="parcours"]'); if (t) t.click();
       render(); return;
     }
-    if (act === "goto-certificats") { try { localStorage.setItem("abba-cert-vus-" + st.user.uid, String(MODULES.filter((m) => m.ready && isComplete(m.id)).length + (st.certParcours ? 1 : 0))); } catch (e) {} const t = document.querySelector('[data-goto="certificats"]'); const p = $("panel-certificats"); document.querySelectorAll(".panel").forEach((x) => x.classList.remove("active")); p.classList.add("active"); document.querySelectorAll(".tab, .bnav-btn").forEach((b) => b.classList.remove("active")); window.scrollTo({ top: 0 }); renderCertificats(); renderDash(); return; }
+    if (act === "goto-certificats") { ouvrirCertificats(); return; }
     if (act === "cert-dl") return telechargerCert(b.dataset.m);
     if (act === "cert-fin") return telechargerCertFin();
     if (act === "cert-wa") return partagerCert(b.dataset.m);
@@ -1880,9 +1880,12 @@ function renderDash() {
       <button class="link-btn dash-ouvrir" data-act="goto-parcours">Ouvrir mon parcours →</button></div></div>
     <div class="dash-liens">
     <button class="link-btn" data-act="goto-certificats">🎓 Télécharger mes certificats <span class="cert-compte">${nbCert} / ${nbMod}</span>${nouveau && nbCert ? ' <span class="cert-nouveau">Nouveau</span>' : ""}</button></div>`;
+  if (location.hash === "#certificats" && !st.hashCert) { st.hashCert = true; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} ouvrirCertificats(); return; }
   if (!$("panel-certificats").classList.contains("active")) return;
   renderCertificats();
 }
+
+function ouvrirCertificats() { try { localStorage.setItem("abba-cert-vus-" + st.user.uid, String(MODULES.filter((m) => m.ready && isComplete(m.id)).length + (st.certParcours ? 1 : 0))); } catch (e) {} const t = document.querySelector('[data-goto="certificats"]'); const p = $("panel-certificats"); document.querySelectorAll(".panel").forEach((x) => x.classList.remove("active")); p.classList.add("active"); document.querySelectorAll(".tab, .bnav-btn").forEach((b) => b.classList.remove("active")); window.scrollTo({ top: 0 }); renderCertificats(); renderDash();}
 
 /* ---------- Page « Mes certificats » ---------- */
 const CERT = { msg: "", nom: "" };
