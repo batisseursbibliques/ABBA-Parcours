@@ -25,7 +25,17 @@ async function essai(email) {
   const res = await messaging.sendEach(tokens.map((token) => ({ token, data: { title: "🙏 Essai des rappels", body: "Si tu vois ce message, les rappels arrivent bien sur ce navigateur.", url: "/abba-batisseur/", tag: "abba-essai" }, webpush: { headers: { TTL: "600", Urgency: "high" } } })));
   console.log(`::notice title=Essai::${res.successCount} envoyé(s) sur ${tokens.length}`);
 }
+async function diag() {   // résumé anonymisé (le journal est public) : adresses masquées
+  const snap = await db.collection("pushTokens").get(); const out = [];
+  for (const x of snap.docs) {
+    const d = x.data(); let mail = "?";
+    try { const e = (await getAuth().getUser(x.id)).email || "?"; mail = e.slice(0, 3) + "***" + e.slice(e.indexOf("@")); } catch (e) {}
+    out.push(`${mail}: navigateurs=${(d.tokens || []).length} android=${(d.natifs || []).length} prieres=${(d.plan_prieres || []).length} exo=${(d.plan_exo || []).length} agenda=${(d.plan_agenda || []).length} prochain=${d.prochainEnvoi ? d.prochainEnvoi.toDate().toISOString().slice(11, 16) + "Z" : "-"}`);
+  }
+  console.log(`::notice title=Diagnostic::${out.join(" || ")}`);
+}
 async function main() {
+  if (process.env.TEST_EMAIL === "diag") { await diag(); return; }
   if (process.env.TEST_EMAIL) { await essai(process.env.TEST_EMAIL.trim()); return; }
   const maintenant = Date.now();
   const snap = await db.collection("pushTokens").where("prochainEnvoi", "<=", Timestamp.fromMillis(maintenant)).limit(1000).get();
