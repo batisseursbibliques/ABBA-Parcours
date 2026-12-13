@@ -89,17 +89,8 @@ export function calculer(suivis, { permKeys = [], now = new Date(), lang = "fr",
 }
 
 // Annule la série, puis programme les 7 prochains jours. Ne demande jamais l'autorisation d'elle-même.
-// Navigateur (sans l'APK) : si la personne a activé les rappels, on prépare la liste pour l'envoi par le serveur (voir pushPlan.js)
-async function pousserWeb(suivis, opts) {
-  try {
-    const m = await import("./pushPlan.js"); if (!m.webActif()) return;
-    const prefs = lirePrefs();
-    const liste = (prefs.matin.on || prefs.soir.on) ? calculer(suivis, { ...opts, prefs }) : [];
-    await m.ecrirePlan("exo", liste.map((r) => ({ t: r.at.getTime(), titre: r.title, corps: r.body, tag: "exo-" + r.id, url: "/ABBA-Parcours/" })), opts.lang);
-  } catch (e) { /* sans importance */ }
-}
 export async function reprogrammer(suivis, opts = {}) {
-  if (!estNatif()) { pousserWeb(suivis, opts); return { etat: "navigateur" }; }
+  if (!estNatif()) return { etat: "navigateur" };
   const ln = plugin(); if (!ln) return { etat: "mise-a-jour" };
   try {
     await ln.cancel({ notifications: TOUS_LES_IDS.map((id) => ({ id })) });
