@@ -1345,3 +1345,6 @@ body:has(#notesEcran:not([hidden])) .bib-fond, body:has(#noteVerset:not([hidden]
 
 .dash-ouvrir{margin-top:6px;}
 .dash-liens{justify-content:flex-start;}
+
+/* Point titré : une seule puce, l'explication dessous */
+.fm-texte li>p{margin:4px 0 12px;}
