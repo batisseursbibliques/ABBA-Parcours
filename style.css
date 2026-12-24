@@ -1354,3 +1354,9 @@ body:has(#notesEcran:not([hidden])) .bib-fond, body:has(#noteVerset:not([hidden]
 .ech-cadre summary{cursor:pointer;font-weight:700;color:var(--navy,#14246b);}
 .ech-cadre summary span{font-weight:400;opacity:.75;}
 .ech-corps{margin-top:8px;}
+
+/* Longues notes : la zone d'écriture grandit avec le texte et occupe presque tout l'écran */
+#noteVerset .nv-carte{max-height:94vh;}
+#noteVerset .note-editeur{min-height:30vh;max-height:60vh;}
+#noteSheet .note-editeur{max-height:55vh;}
+.note-editeur{max-height:70vh;}

@@ -128,7 +128,7 @@ service cloud.firestore {
       match /notes/{noteId} {
         allow read, delete: if request.auth != null && request.auth.uid == uid;
         allow create, update: if request.auth != null && request.auth.uid == uid
-          && request.resource.data.texte is string && request.resource.data.texte.size() <= 5000;
+          && request.resource.data.texte is string && request.resource.data.texte.size() <= 100000;
       }
 
       // Surlignages et signets de la Bible : un document par verset (id « livre_chapitre_verset »), lisibles et modifiables par l'élève seul
