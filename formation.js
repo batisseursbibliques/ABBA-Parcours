@@ -825,13 +825,16 @@ async function chargerMesEchanges() {
 }
 function renderEchangesEleve(mid) {
   const liste = ECH.mine.filter((m) => m.mid === mid), reels = liste.filter((m) => !m.vu);
-  let h = '<p class="eyebrow" style="margin-top:16px;">💬 Échanges avec ton correcteur</p>';
-  if (!st.lien) return h + '<p class="settings-hint">Quand un correcteur te sera attribué, tu pourras lui écrire ici.</p>';
-  h += reels.length ? echBulles(liste, "eleve") : '<p class="settings-hint">Pose une question sur ce module, ou réponds à ton correcteur.</p>';
+  // Cadre à part, fermé par défaut : ce n'est pas la fiche, et rien n'oblige à écrire. Il s'ouvre si le correcteur attend une réponse.
+  const ouvert = echAttente(liste) === "eleve" || !!(ECH.draft[mid] || "").trim();
+  const cadre = (corps) => `<details class="ech-cadre"${ouvert ? " open" : ""}><summary>💬 Écrire à mon correcteur <span>(facultatif)</span></summary><div class="ech-corps">${corps}</div></details>`;
+  if (!st.lien) return cadre('<p class="settings-hint">Quand un correcteur te sera attribué, tu pourras lui écrire ici.</p>');
+  let h = '<p class="settings-hint">Ceci ne fait pas partie de ta fiche. Si tu as une question sur ce module, écris-la ici quand tu veux. Sinon, tu n’as rien à envoyer.</p>';
+  if (reels.length) h += echBulles(liste, "eleve");
   if (echAttente(liste) === "eleve") h += `<div class="ech-vu"><p class="small">Ton correcteur t’a écrit. Si tu n’as rien à répondre, clique sur « Vu ».</p><button class="btn-primary" data-act="ech-vu-eleve" data-m="${esc(mid)}">✓ Vu</button></div>`;
   h += `<label class="field"><span>Ton message</span><textarea class="text-input" rows="2" maxlength="1000" data-ech="${esc(mid)}">${esc(ECH.draft[mid] || "")}</textarea></label>
     <button class="btn-secondary" data-act="ech-send" data-m="${esc(mid)}">Envoyer le message</button>`;
-  return h;
+  return cadre(h);
 }
 async function vuEleve(mid) {
   try { await S().addEchangeVu(st.user.uid, mid, "eleve"); await chargerMesEchanges(); }

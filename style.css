@@ -1348,3 +1348,9 @@ body:has(#notesEcran:not([hidden])) .bib-fond, body:has(#noteVerset:not([hidden]
 
 /* Point titré : une seule puce, l'explication dessous */
 .fm-texte li>p{margin:4px 0 12px;}
+
+/* Échange avec le correcteur : un cadre surélevé, distinct de la fiche */
+.ech-cadre{margin:28px 0 6px;padding:12px 14px;border:1px solid var(--line,#d9c58f);border-radius:14px;background:var(--bg);box-shadow:0 6px 16px rgba(20,36,107,.16);}
+.ech-cadre summary{cursor:pointer;font-weight:700;color:var(--navy,#14246b);}
+.ech-cadre summary span{font-weight:400;opacity:.75;}
+.ech-corps{margin-top:8px;}
